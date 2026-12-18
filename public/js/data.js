@@ -392,7 +392,8 @@ window.DB = {
       const reportsTo=mr?("reports to "+(mr.full_name||mr.email)):"top of org";
       return '<div class="team-member"><div><div class="tm-name">'+DB.esc(m.full_name||m.email)+'</div>'
         +'<div class="tm-meta">'+DB.esc(m.email)+' · '+DB.esc(reportsTo)+'</div>'
-        +((m.job_title||m.department)?'<div class="tm-meta">'+DB.esc([m.job_title,m.department].filter(Boolean).join(" · "))+'</div>':'')+'</div>'
+        +((m.job_title||m.department)?'<div class="tm-meta">'+DB.esc([m.job_title,m.department].filter(Boolean).join(" · "))+'</div>':'')
+        +((m.is_ceo&&m.manager_email)?'<div class="tm-meta tm-warn">⚠ The CEO should not report to anyone: it puts '+DB.esc(mr?(mr.full_name||mr.email):m.manager_email)+' above the CEO, so they can see everyone\'s records. Press Edit and set "Reports to" to none.</div>':'')+'</div>'
         +'<div class="tm-actions">'+(m.is_ceo?'<span class="tm-role admin">CEO</span>':'')+(m.is_cfo?'<span class="tm-role admin">CFO</span>':'')+(m.is_finance?'<span class="tm-role admin">Finance</span>':'')
         +'<span class="tm-role '+(m.role==="admin"?"admin":"member")+'">'+(m.role==="admin"?"Admin":"Member")+'</span>'
         +'<button class="tm-reset" title="Load into the form above to change name, job title, department, manager or role" onclick="DB.editMember(\''+DB.esc(m.email)+'\')">Edit</button>'
@@ -439,6 +440,7 @@ window.DB = {
     let out;
     const job_title=this.val("team-jobtitle"), department=this.val("team-dept");
     const is_finance=document.getElementById("team-finance").checked, is_ceo=document.getElementById("team-ceo").checked, is_cfo=document.getElementById("team-cfo").checked;
+    if(is_ceo && manager_email){ this.teamErr('The CEO is at the top of the org chart, so cannot report to anyone. Set "Reports to" to none.'); return; }
     try{ out=await this.api("org.save",{ email, full_name, manager_email, role, job_title, department, is_finance, is_ceo, is_cfo }); }
     catch(e){ this.teamErr(e.message); return; }
     this.org=out.members||this.org;
@@ -471,7 +473,7 @@ window.DB = {
   /* ---- misc UI ---- */
   showGate(){}, hideGate(){},
   setPill(text,spin,error){ const p=document.getElementById("auth-pill"),t=document.getElementById("auth-pill-text");
-    if(!p) return; p.classList.add("show"); p.style.background=error?"#7f1d1d":"var(--panel)";
+    if(!p) return; p.classList.add("show"); p.style.background=error?"#7f1d1d":"#1e3a5f";
     const who=(S.meta&&S.meta.empName)?(" · "+S.meta.empName):"";
     t.innerHTML=(spin?'<span class="auth-spin"></span> ':'')+DB.esc(text+who); },
   err(m){ const e=document.getElementById("auth-err");
@@ -491,7 +493,7 @@ function renderAll(){
   try{["prep-q1","prep-q2","prep-q3"].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.value=(S.prep&&S.prep["q"+(i+1)])||"";});}catch(e){}
   try{document.querySelectorAll(".prev-emoji-btn").forEach(b=>{ const v=(S.prev||{})[b.dataset.id]; b.className="q-rate-btn prev-emoji-btn"+(v&&b.dataset.val===v?" sel-"+v:""); });}catch(e){}
   try{showSection(0);}catch(e){}
-  try{if(S.ratings&&S.ratings["kpi"]){const kr=S.ratings["kpi"];document.querySelectorAll(".kpi-star").forEach((st,i)=>{st.style.color=i<kr.stars?"var(--amber)":"rgba(255,255,255,.18)";});const kn=document.getElementById("kpi-rating-note");if(kn)kn.value=kr.note||"";}}catch(e){}
+  try{if(S.ratings&&S.ratings["kpi"]){const kr=S.ratings["kpi"];document.querySelectorAll(".kpi-star").forEach((st,i)=>{st.style.color=i<kr.stars?"var(--amber)":"#e5e7eb";});const kn=document.getElementById("kpi-rating-note");if(kn)kn.value=kr.note||"";}}catch(e){}
   try{if(S.qtrs){Object.entries(S.qtrs).forEach(([k,v])=>{const el=document.getElementById("qtr-"+k);if(el&&v){el.textContent=v==="pass"?"✓":"✗";el.style.color="var(--ink)";el.style.borderColor=v==="pass"?"#6ee7b7":"#fca5a5";}});}}catch(e){}
 }
 

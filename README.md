@@ -8,10 +8,10 @@ An internal HR web app for SDI staff, in plain PHP 8.3 with a MariaDB 10.6 datab
 - **Cost centres**: the finance team keeps the list offered on expense claims (Expense Claim → Manage cost centres).
 - **1-2-1 Review**: the employee and line manager fill in a structured review together. Both sign it off, which locks it. The summary's "Last review" column (section stars, and the Happiness and Energy moods) is filled in automatically from the employee's latest signed-off review, and can still be changed by hand.
 - **1-2-1 History** and **Follow-Up to 1-2-1**: signed-off reviews, and the actions agreed in the open review.
-- **Company 1-2-1 Summary** (CEO only): totals and averages across every signed-off 1-2-1. It shows ratings by section, wellbeing and mood, a breakdown by department and a trend by quarter. It never shows names or individual answers.
+- **Company 1-2-1 Summary** (CEO only): a line for each person with a line manager (name, job title, line manager, date of their latest signed-off 1-2-1, overall rating, wellbeing and mood, and a button to open their 1-2-1 History), flagging anyone with no signed-off review in the last 6 months. Below that: ratings by section, wellbeing and mood, a breakdown by department and a trend by quarter. Individual answers and comments stay in 1-2-1 History.
 - **Manage Team** (admins): add people with their job title and department, set who they report to, mark the finance team, the CEO and the CFO, give admin rights and issue one-time passwords.
 
-**Look and feel:** the app uses the same dark "glass" design as the SDI Command Centre: the dark layered background, see-through panels with a fine blue border, SDI red buttons and the SDI logo in the top bar. The colours are set once at the top of `public/css/app.css`, and a theme section at the end of that file styles the menus, panels, form fields and sign-in page. Printed pages switch back to dark text on white.
+**Look and feel:** the app follows the "SDI HR Staff Handbook redesign" (December 2026): a light grey page, a navy header with the SDI logo, account links and white section tabs (the current tab is underlined in SDI red), a navy banner at the top of each page, white rounded cards with a fine grey border, red pill-shaped buttons, and Poppins for headings. The design section at the end of `public/css/app.css` sets the colours and styles once. Poppins is served from `public/fonts/` (its licence, the SIL Open Font License, is in `public/fonts/Poppins-OFL.txt`); body text uses IBM Plex Sans if the computer has it, otherwise Segoe UI. Nothing is loaded from outside the site.
 
 This replaces the earlier Supabase + Netlify demo, which has been retired. The screens are the same; the review sidebar's "Export & share" button has been dropped. Sign-in, storage and all permission checks now happen on SDI's own server.
 
@@ -19,7 +19,7 @@ This replaces the earlier Supabase + Netlify demo, which has been retired. The s
 
 | Folder | What it holds |
 |---|---|
-| `public/` | The web root. Entry points `index.php` (the app), `login.php`, `password.php`, `logout.php`, `api.php` (the JSON endpoint the app's JavaScript calls), `upload.php` (attach a receipt) and `file.php` (open an attached file, with permission checks), plus `css/`, `js/`, `images/` (the SDI logo), `robots.txt` and `.user.ini` (raises PHP's upload limit to 10 MB for this site only). |
+| `public/` | The web root. Entry points `index.php` (the app), `login.php`, `password.php`, `logout.php`, `api.php` (the JSON endpoint the app's JavaScript calls), `upload.php` (attach a receipt) and `file.php` (open an attached file, with permission checks), plus `css/`, `js/`, `images/` (the SDI logo), `fonts/` (Poppins), `robots.txt` and `.user.ini` (raises PHP's upload limit to 10 MB for this site only). |
 | `src/` | PHP classes and templates. Not reachable from the web. `Access.php` holds the access rules; `Api/` holds one file per feature. |
 | `src/content/` | Default Staff Handbook and job description master template, shown until an admin saves their own version. Served only to signed-in staff. |
 | `database/migrations/` | One `.sql` file per change, run once in name order on deployment. |
@@ -233,6 +233,8 @@ These rules are checked on the server for every request (`src/Access.php` and `s
 | Admin | As their own position in the org chart; can reopen a signed-off review they can see | As their own position in the org chart | Approve, master template | Edit | Manage |
 
 **Admin rights do not give access to anyone's reviews or forms** (agreed after initial testing, 28 Oct 2026). Admin means Manage Team, the Staff Handbook and job description approval. Reviews and forms follow the chain of command; finance joins in for expense claims only.
+
+**The CEO must be at the top of the org chart.** Because the CEO sees everyone's records, anyone set above the CEO would also see everyone's records. Manage Team therefore will not save a CEO who reports to someone, and flags it in red if older data has one. Any admin can edit any person, including another admin, and can add or remove admin rights; nobody can remove their own admin rights or remove themselves, so there is always at least one admin.
 
 **Expense claim steps:** the employee submits (with a Yes/No receipt answer and a file for each line marked Yes) → the line manager (or the CFO, if the employee has no line manager) reviews the full claim and approves or rejects → anyone in the finance team authorises payment or rejects → finance marks it paid with the payment date. A reason is required to reject. Every step is recorded with who did it and when (the claim's audit trail).
 

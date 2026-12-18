@@ -2,10 +2,17 @@ window.HR = { _expItems:null, _jdEmail:null, _handbook:null, _jdTemplate:null, _
 HR.strip = function(h){ return (h||"").replace(/<script[\s\S]*?<\/script>/gi,"").replace(/\son\w+="[^"]*"/gi,""); };  // quick tidy only; the server cleans all HTML properly
 /* Call the server; returns [data, error] so the screens below read like the original. */
 HR.call = async function(action,params){ try{ return [await DB.api(action,params), null]; }catch(e){ return [null, e]; } };
-HR.hero = function(eyebrow,title,subHtml,rlbl,rval){
-  return `<div class="sdi-hero"><div class="sdi-hero-l"><div class="sdi-hero-ey">${DB.esc(eyebrow)}</div><div class="sdi-hero-title">${DB.esc(title)}</div>`
+/* Navy page banner (Dec 2026 design): red bar, small capitals line, title, intro, optional buttons
+   (opts.actions, HTML) and a strip of label/value facts (opts.meta, or the single rlbl/rval pair). */
+HR.hero = function(eyebrow,title,subHtml,rlbl,rval,opts){
+  opts=opts||{};
+  const meta=opts.meta||((rlbl||rval)?[[rlbl||"",rval||""]]:[]);
+  return `<div class="sdi-hero"><div class="sdi-hero-in"><div class="sdi-hero-top"><div class="sdi-hero-l"><span class="sdi-hero-bar"></span>`
+    +`<div class="sdi-hero-ey">${DB.esc(eyebrow)}</div><div class="sdi-hero-title">${DB.esc(title)}</div>`
     +(subHtml?`<div class="sdi-hero-sub">${subHtml}</div>`:``)+`</div>`
-    +((rlbl||rval)?`<div class="sdi-hero-r"><div class="lbl">${DB.esc(rlbl||"")}</div><div class="val">${DB.esc(rval||"")}</div></div>`:``)+`</div>`;
+    +(opts.actions?`<div class="sdi-hero-act">${opts.actions}</div>`:``)+`</div>`
+    +(meta.length?`<div class="sdi-hero-meta">${meta.map(m=>`<div><span class="lbl">${DB.esc(m[0])}</span><span class="val">${DB.esc(m[1])}</span></div>`).join("")}</div>`:``)
+    +`</div></div>`;
 };
 HR.ALIGN={
   self_cert:{rows:[
@@ -77,15 +84,18 @@ HR.buildHandbook = async function(){
   if(hb&&hb.content) content=hb.content; else if(hbErr) content='<p>Couldn\'t load the handbook: '+DB.esc(hbErr.message)+'</p>';
   HR._handbook=content;
   const admin=!!DB.isAdmin;
-  el.innerHTML=(admin?`<div style="text-align:right;margin-bottom:8px;"><button class="hr-btn" onclick="HR.editHandbook()">✎ Edit handbook</button></div>`:``)
-    +`<div class="hb-layout"><nav class="hb-toc" id="hb-toc"></nav>`
-    +`<div class="sdi-doc">`
-    +HR.hero("Service Desk Institute® · Confidential","Staff Handbook","Your guide to how we work — reviewed annually. We exist to <strong>Surprise, Delight and Inspire</strong>.","Edition","2026")
-    +HR.docCtrl()
-    +`<div class="hb-search"><span class="hb-search-ico">🔍</span><input id="hb-q" type="search" placeholder="Search the handbook (e.g. holiday, sickness, expenses)…" autocomplete="off" oninput="HR.hbSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();HR.hbStep(event.shiftKey?-1:1);}"><span id="hb-count" class="hb-count"></span><button class="hr-btn ghost" title="Previous match" onclick="HR.hbStep(-1)">↑</button><button class="hr-btn ghost" title="Next match" onclick="HR.hbStep(1)">↓</button></div>`
-    +`<div class="sdi-body" id="handbook-body">${content}</div></div></div>`;
+  el.innerHTML=HR.hero("Service Desk Institute® · Confidential","Staff Handbook","Your guide to how we work, what we ask of you, and what you can always expect from us in return. We exist to <strong>Surprise, Delight and Inspire</strong>.","","",{
+      actions: admin?`<button class="hr-btn" onclick="HR.editHandbook()">✎ Edit Handbook</button>`:"",
+      meta: [["Owner","Paul M Rodrigues (Chair & CEO)"],["Version","1.0 · 2026 Edition"],["Review Cycle","Annual: next review 2027"],["Classification","Internal"]]})
+    +`<div class="hb-layout"><nav class="hb-toc" id="hb-toc" aria-label="Contents"></nav>`
+    +`<div class="hb-main"><div class="hb-tools">`
+    +`<div class="hb-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>`
+    +`<input id="hb-q" type="search" aria-label="Search the handbook" placeholder="Search the handbook, for example holiday, sickness, expenses" autocomplete="off" oninput="HR.hbSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();HR.hbStep(event.shiftKey?-1:1);}"><span id="hb-count" class="hb-count"></span><button type="button" class="hb-step" title="Previous match" onclick="HR.hbStep(-1)">↑</button><button type="button" class="hb-step" title="Next match" onclick="HR.hbStep(1)">↓</button></div>`
+    +`<button type="button" class="hr-btn ghost" onclick="HR.foldHb(false)">Expand All</button><button type="button" class="hr-btn ghost" onclick="HR.foldHb(true)">Collapse All</button></div>`
+    +`<div class="sdi-doc"><div class="sdi-body hb-cards" id="handbook-body">${content}</div></div></div></div>`;
   HR.makeCollapsible();
   HR.buildHandbookToc();
+  const tbh=document.getElementById("topbar"); if(tbh) document.documentElement.style.setProperty("--hb-search-top",tbh.offsetHeight+"px");   // search row sticks just under the menu bar
 };
 /* Handbook search: highlights every match in the page (nothing is saved) and steps through them. */
 HR._hbHits=[]; HR._hbIdx=-1; HR._hbTimer=null;
@@ -96,7 +106,7 @@ HR.hbClearHits = function(body){
 };
 HR.hbRunSearch = function(q){
   const body=document.getElementById("handbook-body"), cnt=document.getElementById("hb-count"); if(!body) return;
-  const tb=document.getElementById("topbar"); document.documentElement.style.setProperty("--hb-search-top",((tb?tb.offsetHeight:0)+8)+"px");   // sit just under the menu bar, however many lines it wraps to
+  const tb=document.getElementById("topbar"); document.documentElement.style.setProperty("--hb-search-top",(tb?tb.offsetHeight:0)+"px");   // sit just under the menu bar, however many lines it wraps to
   HR.hbClearHits(body);
   q=(q||"").trim();
   if(q.length<2){ if(cnt) cnt.textContent=""; return; }
@@ -134,22 +144,23 @@ HR.buildHandbookToc = function(){
   const items=heads.map((h,i)=>{
     const id="hb-sec-"+i; h.id=id;
     const raw=(h.textContent||("Section "+(i+1))).trim();
-    const m=raw.match(/^(\d+|DOC)\s+(.+)$/i);
-    const num=m?(/^\d+$/.test(m[1])?m[1]:"▸"):"";
+    // makeCollapsible has already split "2 Absence" into a number (data-num) and a title.
+    const m=h.dataset.num!=null?[raw,h.dataset.num,h.dataset.title||raw]:raw.match(/^(\d+|DOC)\s+(.+)$/i);
+    const num=m?(/^\d+$/.test(m[1])?m[1]:"•"):"";
     const title=m?m[2]:raw;
     let grp="";
     if(num==="1") grp=`<div class="hb-grp">Welcome</div>`;
-    else if(num==="2") grp=`<div class="hb-grp">Policies (A–Z)</div>`;
-    return grp+`<a data-target="${id}" onclick="HR.gotoHb('${id}')"><span class="hb-num">${DB.esc(num)}</span><span>${DB.esc(title)}</span></a>`;
+    else if(num==="2") grp=`<div class="hb-grp">Policies A to Z</div>`;
+    const badge=num==="•"?`<span class="hb-num"><span class="hb-dot"></span></span>`:`<span class="hb-num">${DB.esc(num)}</span>`;
+    return grp+`<a data-target="${id}" onclick="HR.gotoHb('${id}')">${badge}<span>${DB.esc(title)}</span></a>`;
   }).join("");
-  toc.innerHTML=`<div class="hb-toc-head"><div class="hb-toc-brand">Service Desk Institute®</div><div class="hb-toc-sub">Staff Handbook</div><div class="hb-toc-ver">2026 Edition</div></div>`
-    +`<div class="hb-fold"><button onclick="HR.foldHb(false)">⇢ Expand all</button><button onclick="HR.foldHb(true)">⇡ Collapse all</button></div>`
+  toc.innerHTML=`<div class="hb-toc-head"><span class="hb-toc-brand">Contents</span><span class="hb-toc-ver">2026 Edition</span></div>`
     +`<div class="hb-toc-list">${items}</div>`;
   if(HR._hbObserver){ try{HR._hbObserver.disconnect();}catch(e){} }
   try{
     HR._hbObserver=new IntersectionObserver((ents)=>{
       ents.forEach(e=>{ if(e.isIntersecting){ document.querySelectorAll("#hb-toc a").forEach(a=>a.classList.toggle("active", a.dataset.target===e.target.id)); } });
-    },{rootMargin:"-70px 0px -75% 0px", threshold:0});
+    },{rootMargin:"-140px 0px -70% 0px", threshold:0});
     heads.forEach(h=>HR._hbObserver.observe(h));
   }catch(e){}
 };
@@ -173,8 +184,16 @@ HR.makeCollapsible = function(body){
       const sec=document.createElement("div"); sec.className="hb-sec";
       const head=document.createElement("div"); head.className="hb-sec-head";
       head.onclick=function(){ this.parentNode.classList.toggle("collapsed"); };
+      // "2 Absence" becomes a red numbered badge + "Absence" (a red dot for "DOC Document Control").
+      const mt=(n.textContent||"").trim().match(/^(\d+|DOC)\s+(.+)$/i);
+      if(mt){
+        n.dataset.num=/^\d+$/.test(mt[1])?mt[1]:"•"; n.dataset.title=mt[2]; n.textContent=mt[2];
+        const bd=document.createElement("span"); bd.className="hb-badge"+(n.dataset.num==="•"?" dot":""); bd.textContent=n.dataset.num==="•"?"":n.dataset.num;
+        head.appendChild(bd);
+      }
       head.appendChild(n);
-      const chev=document.createElement("span"); chev.className="hb-chevron"; chev.textContent="▾";
+      const chev=document.createElement("span"); chev.className="hb-chevron";
+      chev.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>';
       head.appendChild(chev);
       curBody=document.createElement("div"); curBody.className="hb-sec-body";
       sec.appendChild(head); sec.appendChild(curBody);
@@ -364,7 +383,7 @@ HR.buildInsights = async function(){
   const el=document.getElementById("page-insights"); if(!el) return; if(HR.needCloud(el)) return;
   el.innerHTML=`<div class="doc-card">Loading…</div>`;
   const [d,err]=await HR.call("reviews.companySummary");
-  const head=HR.hero("Service Desk Institute® · Confidential · CEO","Company 1-2-1 Summary","How the company is doing, from every signed-off 1-2-1. Totals and averages only — open <b>1-2-1 History</b> to see individual reviews.","Signed-off reviews",d?String(d.reviews_total):"—");
+  const head=HR.hero("Service Desk Institute® · Confidential · CEO","Company 1-2-1 Summary","How the company is doing, from every signed-off 1-2-1: each person's latest scores, then totals and averages. Press <b>History</b> beside a name to read their reviews.","Signed-off reviews",d?String(d.reviews_total):"—");
   if(err){ el.innerHTML=`<div class="sdi-doc">${head}<div class="hr-errbox show">${DB.esc(err.message)}</div></div>`; return; }
   if(!d.reviews_total){ el.innerHTML=`<div class="sdi-doc">${head}<div class="hr-note" style="margin-top:12px;">No 1-2-1s have been signed off yet. Figures appear here as soon as the first review is signed off by both the employee and their line manager.</div></div>`; return; }
   const L=d.latest||{};
@@ -383,9 +402,19 @@ HR.buildInsights = async function(){
     return `<tr><td>${label}</td><td>😟 ${m.struggling||0}</td><td>🙂 ${m.good||0}</td><td>😁 ${m.great||0}</td><td class="hr-note">${tot} ${tot===1?"person":"people"}</td></tr>`; };
   const deptRows=(d.by_department||[]).map(x=>`<tr><td><b>${DB.esc(x.department)}</b></td><td>${x.people}</td><td>${stars(x.overall)}</td><td>${wb(x.wellbeing)}</td><td class="hr-note">${x.wellbeing_bands&&x.wellbeing_bands.low?`⚠ ${x.wellbeing_bands.low} low`:""}</td></tr>`).join("");
   let prev=null;
-  const qRows=(d.by_quarter||[]).map(x=>{ let chg="—"; if(x.overall!=null&&prev!=null){ const c=+(x.overall-prev).toFixed(1); chg=c>0?`<span style="color:#6ff0ad;font-weight:700;">▲ ${c}</span>`:c<0?`<span style="color:#ff7a8a;font-weight:700;">▼ ${Math.abs(c)}</span>`:`<span class="hr-note" style="display:inline;">＝</span>`; } if(x.overall!=null) prev=x.overall;
+  const qRows=(d.by_quarter||[]).map(x=>{ let chg="—"; if(x.overall!=null&&prev!=null){ const c=+(x.overall-prev).toFixed(1); chg=c>0?`<span style="color:#15803d;font-weight:700;">▲ ${c}</span>`:c<0?`<span style="color:#dc2626;font-weight:700;">▼ ${Math.abs(c)}</span>`:`<span class="hr-note" style="display:inline;">＝</span>`; } if(x.overall!=null) prev=x.overall;
     return `<tr><td><b>${DB.esc(x.quarter)}</b></td><td>${x.reviews}</td><td>${stars(x.overall)}</td><td>${chg}</td><td>${wb(x.wellbeing)}</td></tr>`; }).reverse().join("");
   const cov=d.team_size?Math.round(d.people_current/d.team_size*100):0;
+  const moodEm={struggling:"😟",good:"🙂",great:"😁"};
+  const pplRows=(d.people||[]).map(p=>{
+    const sub=[p.job_title,p.department].filter(Boolean).join(" · ");
+    const when=p.latest_date?DB.esc(DB.fmtDate(p.latest_date))+(p.current?"":` <span class="ins-flag">over ${d.current_months} months ago</span>`):`<span class="ins-flag">No signed-off review yet</span>`;
+    const mood=p.moods||{};
+    return `<tr><td><b>${DB.esc(p.name)}</b>${sub?`<div class="hr-note" style="margin:1px 0 0;">${DB.esc(sub)}</div>`:""}</td>`
+      +`<td>${DB.esc(p.manager||"—")}</td><td>${when}</td><td style="white-space:nowrap;">${stars(p.overall)}</td><td style="white-space:nowrap;">${wb(p.wellbeing)}</td>`
+      +`<td style="white-space:nowrap;font-size:16px;" title="Happiness / Energy">${moodEm[mood.happy]||"—"} ${moodEm[mood.energy]||"—"}</td>`
+      +`<td>${p.reviews?`<button class="hr-btn ghost" data-e="${DB.esc((p.email||"").toLowerCase())}" onclick="HR._histEmp=this.dataset.e;showTab('history');">History (${p.reviews})</button>`:""}</td></tr>`;
+  }).join("");
   el.innerHTML=`<div class="sdi-doc">${head}
     <div class="hist-stats ins-stats">
       <div class="hist-stat"><div class="lbl">Overall rating now</div><div class="val">${f1(L.overall)}<span class="ins-of">/5</span></div><div class="hr-note">Average of each person's latest review</div></div>
@@ -393,13 +422,14 @@ HR.buildInsights = async function(){
       <div class="hist-stat"><div class="lbl">People reviewed</div><div class="val">${d.people_reviewed}<span class="ins-of"> of ${d.team_size}</span></div><div class="hr-note">${d.people_current} (${cov}%) in the last ${d.current_months} months</div></div>
     </div>
     ${weakest?`<div class="hr-pending">🔎 Lowest-scoring area right now: <b>${DB.esc(weakest.name)}</b> — ${f1(secs[weakest.k].avg)}/5 on average.${bands.low?` ${bands.low} ${bands.low===1?"person has":"people have"} a <b>low</b> wellbeing index in their latest review.`:""}</div>`:""}
-    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">1</span> Ratings by section — latest review for each person</div><div class="sfs-body"><table class="hist-tbl ins-tbl"><tbody>${secRows||`<tr><td class="hr-note">No section ratings yet.</td></tr>`}</tbody></table></div></div>
-    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">2</span> Wellbeing and mood — latest review for each person</div><div class="sfs-body">
+    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">1</span> People — latest signed-off review for each person</div><div class="sfs-body"><div class="hist-wrap"><table class="hist-tbl ins-tbl"><thead><tr><th>Name</th><th>Line manager</th><th>Latest review</th><th>Overall rating</th><th>Wellbeing</th><th>Happiness / Energy</th><th></th></tr></thead><tbody>${pplRows||`<tr><td class="hr-note" colspan="7">Nobody is set up in Manage Team yet.</td></tr>`}</tbody></table></div><div class="hr-note">Everyone with a line manager in Manage Team is listed, so you can also see who has not had a signed-off 1-2-1 recently.</div></div></div>
+    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">2</span> Ratings by section — latest review for each person</div><div class="sfs-body"><table class="hist-tbl ins-tbl"><tbody>${secRows||`<tr><td class="hr-note">No section ratings yet.</td></tr>`}</tbody></table></div></div>
+    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">3</span> Wellbeing and mood — latest review for each person</div><div class="sfs-body">
       <div class="ins-bands">${[["good","🟢 Good",bands.good,"#16a34a"],["moderate","🟡 Moderate",bands.moderate,"#d97706"],["low","🔴 Low",bands.low,"#dc2626"]].map(b=>`<div class="ins-band"><div class="lbl">${b[1]}</div><div class="val">${b[2]}</div>${bar(bandTotal?b[2]:null,bandTotal||1,b[3])}</div>`).join("")}</div>
       <table class="hist-tbl ins-tbl" style="margin-top:12px;"><thead><tr><th>Indicator</th><th>Struggling</th><th>Good</th><th>Great</th><th></th></tr></thead><tbody>${moodRow("happy","😁 Happiness")}${moodRow("energy","⚡ Energy")}</tbody></table>
       <div class="hr-note">Each person counts once, by the mood they picked most often across their latest review.</div></div></div>
-    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">3</span> By department — latest review for each person</div><div class="sfs-body"><div class="hist-wrap"><table class="hist-tbl"><thead><tr><th>Department</th><th>People</th><th>Overall rating</th><th>Wellbeing</th><th></th></tr></thead><tbody>${deptRows}</tbody></table></div><div class="hr-note">Departments come from Manage Team.</div></div></div>
-    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">4</span> Trend by quarter — every signed-off review</div><div class="sfs-body"><div class="hist-wrap"><table class="hist-tbl"><thead><tr><th>Quarter</th><th>Reviews</th><th>Overall rating</th><th>Change</th><th>Wellbeing</th></tr></thead><tbody>${qRows}</tbody></table></div><div class="hr-note">Each review is counted in the quarter it was agreed. “Change” compares the overall rating with the quarter before.</div></div></div>
+    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">4</span> By department — latest review for each person</div><div class="sfs-body"><div class="hist-wrap"><table class="hist-tbl"><thead><tr><th>Department</th><th>People</th><th>Overall rating</th><th>Wellbeing</th><th></th></tr></thead><tbody>${deptRows}</tbody></table></div><div class="hr-note">Departments come from Manage Team.</div></div></div>
+    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">5</span> Trend by quarter — every signed-off review</div><div class="sfs-body"><div class="hist-wrap"><table class="hist-tbl"><thead><tr><th>Quarter</th><th>Reviews</th><th>Overall rating</th><th>Change</th><th>Wellbeing</th></tr></thead><tbody>${qRows}</tbody></table></div><div class="hr-note">Each review is counted in the quarter it was agreed. “Change” compares the overall rating with the quarter before.</div></div></div>
   </div>`;
 };
 
@@ -447,7 +477,7 @@ HR.buildHistory = async function(){
   const rows=list.map(d=>{
     const t=d.avg!=null?getTrendLight(d.avg):null;
     let chg="—";
-    if(d.avg!=null && prev!=null){ const x=+(d.avg-prev).toFixed(1); chg=x>0?`<span style="color:#6ff0ad;font-weight:700;">▲ ${x}</span>`:x<0?`<span style="color:#ff7a8a;font-weight:700;">▼ ${Math.abs(x)}</span>`:`<span style="color:var(--muted);">＝</span>`; }
+    if(d.avg!=null && prev!=null){ const x=+(d.avg-prev).toFixed(1); chg=x>0?`<span style="color:#15803d;font-weight:700;">▲ ${x}</span>`:x<0?`<span style="color:#dc2626;font-weight:700;">▼ ${Math.abs(x)}</span>`:`<span style="color:var(--muted);">＝</span>`; }
     if(d.avg!=null) prev=d.avg;
     const wb=d.wb!=null?getWellbeingBand(d.wb):null;
     const r=d.row;
@@ -843,7 +873,7 @@ HR.openExpense = async function(id){
   const isLM=HR.iAmLineMgrOf(emp);
   const fin=HR.amFinance();
   const fileLinks=i=>files.filter(f=>f.item_index===i).map(f=>`<a href="file.php?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">📎 ${DB.esc(f.name)}</a>`).join("<br>");
-  const items=(d.items||[]).map((it,i)=>`<tr><td>${DB.esc(it.date||"")}</td><td>${DB.esc(it.cat||"")}</td><td>${DB.esc(it.desc||"")}</td><td>${DB.esc(it.cc||"")}</td><td>${it.miles?DB.esc(String(it.miles)):"—"}</td><td style="text-align:right;">${HR.money(it.amount)}</td><td>${DB.esc(it.receipt||"—")}</td><td style="font-size:11.5px;">${fileLinks(i)||(it.receipt==="Yes"?`<span style="color:#ff7a8a;">Not uploaded</span>`:"")}</td></tr>`).join("");
+  const items=(d.items||[]).map((it,i)=>`<tr><td>${DB.esc(it.date||"")}</td><td>${DB.esc(it.cat||"")}</td><td>${DB.esc(it.desc||"")}</td><td>${DB.esc(it.cc||"")}</td><td>${it.miles?DB.esc(String(it.miles)):"—"}</td><td style="text-align:right;">${HR.money(it.amount)}</td><td>${DB.esc(it.receipt||"—")}</td><td style="font-size:11.5px;">${fileLinks(i)||(it.receipt==="Yes"?`<span style="color:#b91c1c;">Not uploaded</span>`:"")}</td></tr>`).join("");
   const legacy=(d.miles>0)?`<tr><td colspan="4">Mileage (older claim format)</td><td>${DB.esc(String(d.miles))}</td><td style="text-align:right;">${HR.money(d.mileageAmt)}</td><td colspan="2"></td></tr>`:"";
   const loose=files.filter(f=>f.item_index==null).map(f=>`<a href="file.php?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">📎 ${DB.esc(f.name)}</a>`).join(" · ");
   let action="";
@@ -855,6 +885,16 @@ HR.openExpense = async function(id){
     action=HR.expActionBox("Finance — authorise payment","Check the claim and receipts, then authorise payment or reject it with a reason.",[["authorise_payment","✓ Authorise payment","approve"],["reject","✗ Reject","reject"]],id);
   } else if(acts.includes("mark_paid")){
     action=HR.expActionBox("Finance — record payment","Enter the date the payment was made.",[["mark_paid","✓ Mark as paid","approve"]],id,true);
+  } else if(st==="submitted"||st==="approved"||st==="payment_authorised"){
+    // No step for this person: say who the claim is waiting for, so nobody is left wondering where the buttons are.
+    const finNames=(DB.org||[]).filter(x=>x.is_finance).map(x=>x.full_name||x.email);
+    const finTxt=finNames.length?DB.esc(finNames.join(", ")):"nobody yet. An admin needs to tick <b>Finance team</b> for someone in Manage Team";
+    const mgrRow=HR.orgRow(HR.orgRow(emp)?.manager_email||""), cfo=HR.cfoRow();
+    const who=st==="submitted"
+      ? "Waiting for "+DB.esc(mgrRow?(mgrRow.full_name||mgrRow.email):(cfo?((cfo.full_name||cfo.email)+" (CFO)"):"the line manager"))+" to approve it."
+      : (st==="approved"?"Approved. Waiting for the finance team to authorise payment.":"Payment authorised. Waiting for the finance team to record the payment.")+" Finance team (ticked in Manage Team): "+finTxt+"."
+        +(fin&&mine?" You cannot authorise your own claim, so another member of the finance team must do it.":"");
+    action=`<div class="hr-pending">⏳ ${who}</div>`;
   }
   if(mine && s.status==="submitted"){
     action+=`<div class="sdi-form-sec"><div class="sfs-head"><span class="num">+</span> Add a receipt</div><div class="sfs-body">

@@ -9,7 +9,7 @@
 <div id="team-gate">
   <div class="team-card">
     <h2>Manage team &amp; reporting structure</h2>
-    <div class="team-sub">Admin only. Add people and set who they report to — access to 1-2-1s follows this structure automatically (a person's line manager and one level above can view; only the direct line manager can edit). New people get a one-time password to pass on; they choose their own password when they first sign in.</div>
+    <div class="team-sub">Admin only. Add people and set who they report to — access to 1-2-1s and forms follows this structure automatically: everyone above a person in the reporting line can view their records, and only their direct line manager can edit. Being an admin does not give access to anyone's records. The CEO is at the top, so does not report to anyone. New people get a one-time password to pass on; they choose their own password when they first sign in.</div>
     <div id="team-err" class="auth-err"></div>
     <div id="team-ok" class="auth-ok"></div>
     <div class="auth-sec-label" style="margin-top:0;">Add or update a person</div>
@@ -18,7 +18,7 @@
       <input id="team-email" type="email" placeholder="Work email">
     </div>
     <div class="team-row">
-      <select id="team-role"><option value="member">Member</option><option value="admin">Admin (sees all)</option></select>
+      <select id="team-role"><option value="member">Member</option><option value="admin">Admin (manages team &amp; handbook)</option></select>
       <select id="team-mgr"><option value="">Reports to… (none = top)</option></select>
     </div>
     <div class="team-row">
@@ -27,7 +27,7 @@
     </div>
     <div class="team-flags">
       <label><input type="checkbox" id="team-finance"> Finance team <span style="color:var(--muted);">(authorises expense payments, manages cost centres)</span></label>
-      <label><input type="checkbox" id="team-ceo"> CEO <span style="color:var(--muted);">(sees all expense and flexible working history)</span></label>
+      <label><input type="checkbox" id="team-ceo"> CEO <span style="color:var(--muted);">(top of the org chart: sees everyone's records and the Company 1-2-1 Summary)</span></label>
       <label><input type="checkbox" id="team-cfo"> CFO <span style="color:var(--muted);">(approves expense claims from anyone with no line manager, such as the CEO)</span></label>
     </div>
     <button class="team-btn" onclick="DB.invite()">+ Save person</button>
@@ -38,22 +38,27 @@
   </div>
 </div>
 <div id="topbar">
-  <div class="tb-brand"><img src="images/sdi-logo.svg" alt="SDI Service Desk Institute" width="94" height="26"><span>HR</span></div>
-  <button class="topbar-tab active" data-tab="handbook" onclick="showTab('handbook')">📖 Staff Handbook</button>
-  <button class="topbar-tab" data-tab="selfcert" onclick="showTab('selfcert')">📄 Self-Certification</button>
-  <button class="topbar-tab" data-tab="flexwork" onclick="showTab('flexwork')">🕒 Flexible Working</button>
-  <button class="topbar-tab" data-tab="dse" onclick="showTab('dse')">🖥 DSE Self-Assessment</button>
-  <button class="topbar-tab" data-tab="expenses" onclick="showTab('expenses')">💷 Expense Claim</button>
-  <button class="topbar-tab" data-tab="jd" onclick="showTab('jd')">📋 Job Description</button>
-  <button class="topbar-tab" data-tab="review" onclick="showTab('review')">1-2-1 Review</button>
-  <button class="topbar-tab" data-tab="history" onclick="showTab('history')">📚 1-2-1 History</button>
-  <button class="topbar-tab" data-tab="followup" onclick="showTab('followup')">🔄 Follow-Up to 1-2-1</button>
-<button class="topbar-tab" data-tab="insights" id="tb-insights" style="display:none;" onclick="showTab('insights')">📊 Company 1-2-1 Summary</button>
-  <div class="tb-spacer"></div>
-  <button class="topbar-tab" id="tb-cc" style="display:none;" onclick="HR.openCostCentres()">🏷 Cost Centres</button>
-  <button class="topbar-tab tb-admin" id="tb-team" style="display:none;" onclick="DB.openTeam()">⚙ Manage Team</button>
-  <a class="topbar-tab" href="password.php" style="text-decoration:none;">🔑 Password</a>
-  <button class="topbar-tab" onclick="DB.signOut()">Sign out</button>
+  <div class="tb-row">
+    <div class="tb-brand"><img src="images/sdi-logo.png" alt="SDI Service Desk Institute" width="138" height="36"><span class="tb-sep"></span><span>HR</span></div>
+    <nav class="tb-account" aria-label="Account">
+      <button class="tb-link" id="tb-cc" style="display:none;" onclick="HR.openCostCentres()">Cost Centres</button>
+      <button class="tb-link" id="tb-team" style="display:none;" onclick="DB.openTeam()">Manage Team</button>
+      <a class="tb-link" href="password.php">Password</a>
+      <button class="tb-link tb-signout" onclick="DB.signOut()">Sign Out</button>
+    </nav>
+  </div>
+  <nav class="tb-tabs" aria-label="HR sections">
+    <button class="topbar-tab active" data-tab="handbook" onclick="showTab('handbook')">Staff Handbook</button>
+    <button class="topbar-tab" data-tab="selfcert" onclick="showTab('selfcert')">Self-Certification</button>
+    <button class="topbar-tab" data-tab="flexwork" onclick="showTab('flexwork')">Flexible Working</button>
+    <button class="topbar-tab" data-tab="dse" onclick="showTab('dse')">DSE Self-Assessment</button>
+    <button class="topbar-tab" data-tab="expenses" onclick="showTab('expenses')">Expense Claim</button>
+    <button class="topbar-tab" data-tab="jd" onclick="showTab('jd')">Job Description</button>
+    <button class="topbar-tab" data-tab="review" onclick="showTab('review')">1-2-1 Review</button>
+    <button class="topbar-tab" data-tab="history" onclick="showTab('history')">1-2-1 History</button>
+    <button class="topbar-tab" data-tab="followup" onclick="showTab('followup')">Follow-Up to 1-2-1</button>
+    <button class="topbar-tab" data-tab="insights" id="tb-insights" style="display:none;" onclick="showTab('insights')">Company 1-2-1 Summary</button>
+  </nav>
 </div>
 <div class="shell">
 
@@ -61,29 +66,29 @@
   <div class="sb-logo">
     <div class="sb-brand">Service Desk Institute<sup style="font-size:9px;vertical-align:super;">®</sup></div>
     <div class="sb-sub">1-2-1 Review</div>
-    <div style="font-size:9px;color:rgba(255,255,255,.45);margin-top:4px;letter-spacing:.06em;">Version 216</div>
+    <div style="font-size:9px;color:rgba(255,255,255,.25);margin-top:4px;letter-spacing:.06em;">Version 216</div>
   </div>
   <div class="sb-person">
     <div style="margin-bottom:10px;">
-      <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.55);margin-bottom:3px;">Employee</div>
+      <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin-bottom:3px;">Employee</div>
       <input id="sb-emp-name" type="text" placeholder="Full name" oninput="updateMeta()" style="background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.2);color:#fff;font-size:13px;font-weight:600;width:100%;outline:none;padding:2px 0;">
     </div>
     <div style="margin-bottom:10px;">
-      <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.55);margin-bottom:3px;">Job Title</div>
+      <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin-bottom:3px;">Job Title</div>
       <input id="sb-emp-role" type="text" placeholder="Role" oninput="updateMeta()" style="background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.75);font-size:11.5px;width:100%;outline:none;padding:2px 0;">
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
       <div>
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.55);margin-bottom:3px;">Date</div>
+        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin-bottom:3px;">Date</div>
         <input id="sb-date" type="date" oninput="updateMeta()" style="background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.6);font-size:11px;width:100%;outline:none;padding:2px 0;color-scheme:dark;">
       </div>
       <div>
-        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.55);margin-bottom:3px;">Manager</div>
+        <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.3);margin-bottom:3px;">Manager</div>
         <input id="sb-mgr-name" type="text" placeholder="Name" oninput="updateMeta()" style="background:transparent;border:none;border-bottom:1px solid rgba(255,255,255,.15);color:rgba(255,255,255,.6);font-size:11px;width:100%;outline:none;padding:2px 0;">
       </div>
     </div>
   </div>
-  <div class="sb-nav" id="sb-nav"><div class="nav-item" onclick="showHow()" data-idx="how"><span>How to use</span></div><div class="nav-item active" onclick="showGoals()" data-idx="goals"><span>SDI® Goals 2026</span></div><div class="nav-item" onclick="showHome()" data-idx="home"><span>Overview</span></div><div class="nav-item" onclick="showSection(0)" data-idx="0"><span>Check-in &amp; Wellbeing</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(1)" data-idx="1"><span>Reflection &amp; Achievements</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(2)" data-idx="2"><span>Role Clarity &amp; Day-to-Day</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(3)" data-idx="3"><span>Goals, Strategy &amp; Belonging</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showKpi()" data-idx="kpi"><span>Key Performance Indicators</span></div><div class="nav-item" onclick="showSection(4)" data-idx="4"><span>Growth &amp; Development</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(5)" data-idx="5"><span>Relationships &amp; Communication</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(6)" data-idx="6"><span>Resource &amp; Future Planning</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(7)" data-idx="7"><span>Feedback &amp; Close</span><span class="nav-dot "></span></div><div style="padding:8px 20px 3px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.45);">HR &amp; Documents</div><div class="nav-item" onclick="showHandbook()" data-idx="handbook"><span>📖 Staff Handbook</span></div><div class="nav-item" onclick="showJD()" data-idx="jd"><span>📋 Job Description</span></div><div class="nav-item" onclick="showSelfCert()" data-idx="selfcert"><span>📄 Self-Certification</span></div><div class="nav-item" onclick="showExpenses()" data-idx="expenses"><span>💷 Expense Claim</span></div></div>
+  <div class="sb-nav" id="sb-nav"><div class="nav-item" onclick="showHow()" data-idx="how"><span>How to use</span></div><div class="nav-item active" onclick="showGoals()" data-idx="goals"><span>SDI® Goals 2026</span></div><div class="nav-item" onclick="showHome()" data-idx="home"><span>Overview</span></div><div class="nav-item" onclick="showSection(0)" data-idx="0"><span>Check-in &amp; Wellbeing</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(1)" data-idx="1"><span>Reflection &amp; Achievements</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(2)" data-idx="2"><span>Role Clarity &amp; Day-to-Day</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(3)" data-idx="3"><span>Goals, Strategy &amp; Belonging</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showKpi()" data-idx="kpi"><span>Key Performance Indicators</span></div><div class="nav-item" onclick="showSection(4)" data-idx="4"><span>Growth &amp; Development</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(5)" data-idx="5"><span>Relationships &amp; Communication</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(6)" data-idx="6"><span>Resource &amp; Future Planning</span><span class="nav-dot "></span></div><div class="nav-item" onclick="showSection(7)" data-idx="7"><span>Feedback &amp; Close</span><span class="nav-dot "></span></div><div style="padding:8px 20px 3px;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.28);">HR &amp; Documents</div><div class="nav-item" onclick="showHandbook()" data-idx="handbook"><span>📖 Staff Handbook</span></div><div class="nav-item" onclick="showJD()" data-idx="jd"><span>📋 Job Description</span></div><div class="nav-item" onclick="showSelfCert()" data-idx="selfcert"><span>📄 Self-Certification</span></div><div class="nav-item" onclick="showExpenses()" data-idx="expenses"><span>💷 Expense Claim</span></div></div>
   <div id="save-ind" class="save-ind">✓ Saved</div>
   <button class="sb-btn" onclick="showSummary()">View summary →</button>
   <button class="sb-reset" onclick="clearState()">↺ Reset review</button>
@@ -115,7 +120,7 @@
         <!-- Right: year box -->
         <div style="display:flex;align-items:center;justify-content:center;padding:40px 56px;background:var(--red);border-left:none;">
           <div style="text-align:center;">
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:rgba(255,255,255,.9);margin-bottom:4px;">Year</div>
+            <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.16em;color:rgba(255,255,255,.6);margin-bottom:4px;">Year</div>
             <div style="font-size:64pt;font-weight:700;color:#fff;letter-spacing:-3px;line-height:1.0;">2026</div>
           </div>
         </div>
@@ -130,41 +135,41 @@
         </div>
 
         <div class="gp-goals-grid">
-          <div class="gp-goal" style="border-color:#1a56db30;"><div class="gp-num" style="background:#01376B;">1</div><div class="gp-goal-n" style="color:#a5b4fc;">Goal 01 · Authority</div><div class="gp-goal-title" style="color:#a5b4fc;">Strengthen SDI®'s position as the leading "Authority" in IT Service and Support</div><div class="gp-goal-tag" style="background:rgba(167,139,250,.14);color:#a5b4fc;">🏛 AUTHORITY</div></div>
-          <div class="gp-goal" style="border-color:#7c3aed30;"><div class="gp-num" style="background:#1C3562;">2</div><div class="gp-goal-n" style="color:#c4b5fd;">Goal 02 · Influence</div><div class="gp-goal-title" style="color:#c4b5fd;">Be a Thought Leader</div><div class="gp-goal-tag" style="background:rgba(167,139,250,.14);color:#c4b5fd;">💡 Influence</div></div>
-          <div class="gp-goal" style="border-color:#0891b230;"><div class="gp-num" style="background:#383259;">3</div><div class="gp-goal-n" style="color:#7dd3fc;">Goal 03 · Customer</div><div class="gp-goal-title" style="color:#7dd3fc;">Enhance Customer Success Creating Value and Exceptional Digital &amp; Human Experiences</div><div class="gp-goal-tag" style="background:rgba(79,208,255,.12);color:#7dd3fc;">🤝 Customer</div></div>
-          <div class="gp-goal" style="border-color:#0284c730;"><div class="gp-num" style="background:#533050;">4</div><div class="gp-goal-n" style="color:#7dd3fc;">Goal 04 · Product</div><div class="gp-goal-title" style="color:#7dd3fc;">Customer-Oriented Product Development</div><div class="gp-goal-tag" style="background:rgba(79,208,255,.12);color:#7dd3fc;">🚀 Product</div></div>
+          <div class="gp-goal" style="border-color:#1a56db30;"><div class="gp-num" style="background:#01376B;">1</div><div class="gp-goal-n" style="color:#1a56db;">Goal 01 · Authority</div><div class="gp-goal-title" style="color:#1a56db;">Strengthen SDI®'s position as the leading "Authority" in IT Service and Support</div><div class="gp-goal-tag" style="background:#dbeafe;color:#1a56db;">🏛 AUTHORITY</div></div>
+          <div class="gp-goal" style="border-color:#7c3aed30;"><div class="gp-num" style="background:#1C3562;">2</div><div class="gp-goal-n" style="color:#7c3aed;">Goal 02 · Influence</div><div class="gp-goal-title" style="color:#7c3aed;">Be a Thought Leader</div><div class="gp-goal-tag" style="background:#ede9fe;color:#7c3aed;">💡 Influence</div></div>
+          <div class="gp-goal" style="border-color:#0891b230;"><div class="gp-num" style="background:#383259;">3</div><div class="gp-goal-n" style="color:#0891b2;">Goal 03 · Customer</div><div class="gp-goal-title" style="color:#0891b2;">Enhance Customer Success Creating Value and Exceptional Digital &amp; Human Experiences</div><div class="gp-goal-tag" style="background:#cffafe;color:#0891b2;">🤝 Customer</div></div>
+          <div class="gp-goal" style="border-color:#0284c730;"><div class="gp-num" style="background:#533050;">4</div><div class="gp-goal-n" style="color:#0284c7;">Goal 04 · Product</div><div class="gp-goal-title" style="color:#0284c7;">Customer-Oriented Product Development</div><div class="gp-goal-tag" style="background:#e0f2fe;color:#0284c7;">🚀 Product</div></div>
         </div>
 
         <div class="gp-goals-grid" style="margin-top:10px;">
-          <div class="gp-goal" style="border-color:#05966930;"><div class="gp-num" style="background:#6E2E48;">5</div><div class="gp-goal-n" style="color:#6ff0ad;">Goal 05 · Community</div><div class="gp-goal-title" style="color:#6ff0ad;">Increase Community Engagement</div><div class="gp-goal-tag" style="background:rgba(111,240,173,.12);color:#6ff0ad;">🌍 Community</div></div>
-          <div class="gp-goal" style="border-color:#d9770630;"><div class="gp-num" style="background:#892C3F;">6</div><div class="gp-goal-n" style="color:#ffcf6b;">Goal 06 · Data</div><div class="gp-goal-title" style="color:#ffcf6b;">Grow and Improve the Quality of Our Data</div><div class="gp-goal-tag" style="background:rgba(255,207,107,.12);color:#ffcf6b;">📊 Data</div></div>
-          <div class="gp-goal" style="border-color:#ea580c30;"><div class="gp-num" style="background:#A52936;">7</div><div class="gp-goal-n" style="color:#fdba74;">Goal 07 · Revenue</div><div class="gp-goal-title" style="color:#fdba74;">Exceed Revenue &amp; Gross Profit Targets</div><div class="gp-goal-tag" style="background:rgba(255,207,107,.12);color:#fdba74;">💰 Revenue</div></div>
-          <div class="gp-goal" style="border-color:#be185d30;"><div class="gp-num" style="background:#C0272D;">8</div><div class="gp-goal-n" style="color:#f9a8d4;">Goal 08 · People First</div><div class="gp-goal-title" style="color:#f9a8d4;">Be Brilliant Together</div><div class="gp-goal-tag" style="background:rgba(255,122,138,.12);color:#f9a8d4;">⭐ People</div></div>
+          <div class="gp-goal" style="border-color:#05966930;"><div class="gp-num" style="background:#6E2E48;">5</div><div class="gp-goal-n" style="color:#059669;">Goal 05 · Community</div><div class="gp-goal-title" style="color:#059669;">Increase Community Engagement</div><div class="gp-goal-tag" style="background:#d1fae5;color:#059669;">🌍 Community</div></div>
+          <div class="gp-goal" style="border-color:#d9770630;"><div class="gp-num" style="background:#892C3F;">6</div><div class="gp-goal-n" style="color:#d97706;">Goal 06 · Data</div><div class="gp-goal-title" style="color:#d97706;">Grow and Improve the Quality of Our Data</div><div class="gp-goal-tag" style="background:#fef3c7;color:#d97706;">📊 Data</div></div>
+          <div class="gp-goal" style="border-color:#ea580c30;"><div class="gp-num" style="background:#A52936;">7</div><div class="gp-goal-n" style="color:#ea580c;">Goal 07 · Revenue</div><div class="gp-goal-title" style="color:#ea580c;">Exceed Revenue &amp; Gross Profit Targets</div><div class="gp-goal-tag" style="background:#fed7aa;color:#ea580c;">💰 Revenue</div></div>
+          <div class="gp-goal" style="border-color:#be185d30;"><div class="gp-num" style="background:#C0272D;">8</div><div class="gp-goal-n" style="color:#be185d;">Goal 08 · People First</div><div class="gp-goal-title" style="color:#be185d;">Be Brilliant Together</div><div class="gp-goal-tag" style="background:#fce7f3;color:#be185d;">⭐ People</div></div>
         </div>
       </div>
 
       <!-- FINANCIAL CONTEXT STRIP -->
-      <div style="margin:0 32px 0;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);background:var(--surface);">
+      <div style="margin:0 32px 0;border-radius:var(--radius);overflow:hidden;border:1px solid var(--border);background:#f8fafc;">
       <div style="display:flex;justify-content:center;gap:0;">
         <div style="padding:18px 48px;display:flex;flex-direction:column;align-items:center;gap:3px;border-right:1px solid var(--border);">
           <div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);">Revenue</div>
           <div style="font-size:22pt;font-weight:700;color:var(--navy);letter-spacing:-.5px;line-height:1.1;">£2,503,011</div>
           <div style="font-size:11px;color:var(--muted);">2026 target</div>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;width:100%;">
-            <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div style="text-align:center;background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q1</div>
               <div style="font-size:11.5px;font-weight:700;color:var(--navy);">£869,219</div>
             </div>
-            <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div style="text-align:center;background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q2</div>
               <div style="font-size:11.5px;font-weight:700;color:var(--navy);">£544,928</div>
             </div>
-            <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div style="text-align:center;background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q3</div>
               <div style="font-size:11.5px;font-weight:700;color:var(--navy);">£480,647</div>
             </div>
-            <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div style="text-align:center;background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q4</div>
               <div style="font-size:11.5px;font-weight:700;color:var(--navy);">£608,217</div>
             </div>
@@ -175,19 +180,19 @@
           <div style="font-size:22pt;font-weight:700;color:var(--red);letter-spacing:-.5px;line-height:1.1;">£1,655,410</div>
           <div style="font-size:11px;color:var(--muted);">2026 target</div>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;width:100%;">
-            <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div style="text-align:center;background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q1</div>
               <div style="font-size:11.5px;font-weight:700;color:var(--red);">£460,750</div>
             </div>
-            <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div style="text-align:center;background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q2</div>
               <div style="font-size:11.5px;font-weight:700;color:var(--red);">£407,667</div>
             </div>
-            <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div style="text-align:center;background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q3</div>
               <div style="font-size:11.5px;font-weight:700;color:var(--red);">£344,954</div>
             </div>
-            <div style="text-align:center;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
+            <div style="text-align:center;background:#fff;border:1px solid var(--border);border-radius:6px;padding:6px 8px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q4</div>
               <div style="font-size:11.5px;font-weight:700;color:var(--red);">£442,039</div>
             </div>
@@ -216,16 +221,16 @@
 
   <!-- HOW TO USE -->
   <div id="page-how" class="page">
-    <div style="background:var(--navy-bg);border-radius:var(--radius);padding:28px 32px;margin-bottom:20px;"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:rgba(255,255,255,.6);margin-bottom:8px;">Service Desk Institute®</div><div style="font-size:22pt;font-weight:700;color:#fff;letter-spacing:-.4px;line-height:1.1;">How to use this review</div><div style="font-size:13px;color:rgba(255,255,255,.5);margin-top:10px;">One file passes between three people. Follow these six steps in order.</div></div>
+    <div style="background:var(--navy);border-radius:var(--radius);padding:28px 32px;margin-bottom:20px;"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.14em;color:rgba(255,255,255,.35);margin-bottom:8px;">Service Desk Institute®</div><div style="font-size:22pt;font-weight:700;color:#fff;letter-spacing:-.4px;line-height:1.1;">How to use this review</div><div style="font-size:13px;color:rgba(255,255,255,.5);margin-top:10px;">One file passes between three people. Follow these six steps in order.</div></div>
 
-    <div style="background:rgba(255,207,107,.12);border:1px solid #fcd34d;border-radius:8px;padding:12px 18px;margin-bottom:18px;font-size:12.5px;color:#ffcf6b;line-height:1.6;"><strong>Golden rule:</strong> Everything lives inside the HTML file. Every time someone clicks <strong>⬇ Export &amp; Share</strong>, all data is baked into the downloaded file. Nothing is stored on a server. <strong>The file is the record.</strong></div>
+    <div style="background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;padding:12px 18px;margin-bottom:18px;font-size:12.5px;color:#92400e;line-height:1.6;"><strong>Golden rule:</strong> Everything lives inside the HTML file. Every time someone clicks <strong>⬇ Export &amp; Share</strong>, all data is baked into the downloaded file. Nothing is stored on a server. <strong>The file is the record.</strong></div>
 
-      <div style="background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#1e3a5f;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">1</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.88);margin-bottom:2px;">Manager</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F4CB; Manager sets up the file</div></div></div><div style="padding:14px 22px;font-size:13px;color:var(--ink);line-height:1.7;">Open in Chrome. On the <strong>Overview</strong> page, fill in the employee's name, job title, and date. Click <strong>⬇ Export &amp; Share</strong> to download the prepared file.</div></div>
-      <div style="background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#1e3a5f;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">2</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.88);margin-bottom:2px;">Manager → Employee</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F4E8; Send to the employee</div></div></div><div style="padding:14px 22px;font-size:13px;color:var(--ink);line-height:1.7;">Email or Teams the <code style="background:var(--surface);padding:1px 5px;border-radius:3px;font-size:11px;">SDI_121_Review_Name.html</code> file. No account needed — they just open it in Chrome.</div></div>
-      <div style="background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#2563eb;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">3</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.88);margin-bottom:2px;">Employee</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x270F;&#xFE0F; Employee completes their sections</div></div></div><div style="padding:14px 22px;font-size:13px;color:var(--ink);line-height:1.7;">Opens the file in Chrome and completes the <strong style="color:#a5b4fc;">blue Employee fields</strong> and emoji buttons. Clicks <strong>⬇ Export &amp; Share</strong> and sends back.</div></div>
-      <div style="background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#1e3a5f;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">4</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.88);margin-bottom:2px;">Manager</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F454; Manager completes their sections</div></div></div><div style="padding:14px 22px;font-size:13px;color:var(--ink);line-height:1.7;">Open the returned file — employee responses are already inside. Add <strong>Manager notes</strong>, <strong>star ratings</strong>, and complete the <strong>KPI section</strong>.</div></div>
-      <div style="background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#0e7490;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">5</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.88);margin-bottom:2px;">Manager &amp; Employee</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F4CA; Review the summary together</div></div></div><div style="padding:14px 22px;font-size:13px;color:var(--ink);line-height:1.7;">Click <strong>View summary →</strong> in the sidebar for wellbeing indicators, section ratings, comparison, agreed actions and manager reflection.</div></div>
-      <div style="background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#1e3a5f;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">6</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.88);margin-bottom:2px;">Manager</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F4BE; Save the final record</div></div></div><div style="padding:14px 22px;font-size:13px;color:var(--ink);line-height:1.7;">Click <strong>⬇ Export &amp; Share</strong> one final time. Rename with the date e.g. <code style="background:var(--surface);padding:1px 5px;border-radius:3px;font-size:11px;">SDI_121_Review_Jane_June2026.html</code>.</div></div>
+      <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#1e3a5f;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">1</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.6);margin-bottom:2px;">Manager</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F4CB; Manager sets up the file</div></div></div><div style="padding:14px 22px;font-size:13px;color:#374151;line-height:1.7;">Open in Chrome. On the <strong>Overview</strong> page, fill in the employee's name, job title, and date. Click <strong>⬇ Export &amp; Share</strong> to download the prepared file.</div></div>
+      <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#1e3a5f;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">2</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.6);margin-bottom:2px;">Manager → Employee</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F4E8; Send to the employee</div></div></div><div style="padding:14px 22px;font-size:13px;color:#374151;line-height:1.7;">Email or Teams the <code style="background:#f3f4f6;padding:1px 5px;border-radius:3px;font-size:11px;">SDI_121_Review_Name.html</code> file. No account needed — they just open it in Chrome.</div></div>
+      <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#2563eb;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">3</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.6);margin-bottom:2px;">Employee</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x270F;&#xFE0F; Employee completes their sections</div></div></div><div style="padding:14px 22px;font-size:13px;color:#374151;line-height:1.7;">Opens the file in Chrome and completes the <strong style="color:#2563eb;">blue Employee fields</strong> and emoji buttons. Clicks <strong>⬇ Export &amp; Share</strong> and sends back.</div></div>
+      <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#1e3a5f;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">4</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.6);margin-bottom:2px;">Manager</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F454; Manager completes their sections</div></div></div><div style="padding:14px 22px;font-size:13px;color:#374151;line-height:1.7;">Open the returned file — employee responses are already inside. Add <strong>Manager notes</strong>, <strong>star ratings</strong>, and complete the <strong>KPI section</strong>.</div></div>
+      <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#0e7490;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">5</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.6);margin-bottom:2px;">Manager &amp; Employee</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F4CA; Review the summary together</div></div></div><div style="padding:14px 22px;font-size:13px;color:#374151;line-height:1.7;">Click <strong>View summary →</strong> in the sidebar for wellbeing indicators, section ratings, comparison, agreed actions and manager reflection.</div></div>
+      <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.08);overflow:hidden;margin-bottom:14px;"><div style="background:#1e3a5f;padding:16px 22px;display:flex;align-items:center;gap:14px;"><div style="width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:800;color:#fff;flex-shrink:0;">6</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.6);margin-bottom:2px;">Manager</div><div style="font-size:14px;font-weight:700;color:#fff;">&#x1F4BE; Save the final record</div></div></div><div style="padding:14px 22px;font-size:13px;color:#374151;line-height:1.7;">Click <strong>⬇ Export &amp; Share</strong> one final time. Rename with the date e.g. <code style="background:#f3f4f6;padding:1px 5px;border-radius:3px;font-size:11px;">SDI_121_Review_Jane_June2026.html</code>.</div></div>
   </div>
 <div id="page-home" class="page">
     <div class="home-header">
@@ -305,7 +310,7 @@
   <div id="page-sections" class="page">
     <div id="sec-container"><div id="sec-0" class="sec-card" style="display:none;">
       <div class="sec-head"><h2>🌱 Check-in &amp; Wellbeing</h2><span class="sec-n">Section 1 of 8</span></div>
-      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.6;">The human opener — no agenda. A chance to understand how the employee is really feeling. Listen more than you speak.</div>
+      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:#fafbff;font-size:12.5px;color:var(--muted);line-height:1.6;">The human opener — no agenda. A chance to understand how the employee is really feeling. Listen more than you speak.</div>
       <div class="sda-strip">
           <div class="sda-strip-header">
             <span class="sda-strip-title">📋 Alignment to SDI Standard V9.0</span>
@@ -335,7 +340,7 @@
       <div class="nav-btns"><button class="btn btn-ghost" onclick="showHome()">← Overview</button><div class="pips" id="pips-0"><div class="pip cur"></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div></div><button class="btn btn-navy" onclick="showSection(1)">Next: Reflection &amp; Achievements →</button></div>
     </div><div id="sec-1" class="sec-card" style="display:none;">
       <div class="sec-head"><h2>⭐ Reflection &amp; Achievements</h2><span class="sec-n">Section 2 of 8</span></div>
-      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.6;"><span style="display:inline-block;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px;vertical-align:middle;">EVP</span>Strengths before strategy. Recognising what someone has done well builds confidence and creates a positive foundation before any evaluative conversation. This is also where EVP behaviours are explored.<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"><span class="evp-pill">Commit to our brand &amp; values</span><span class="evp-pill">Value each other</span><span class="evp-pill">Be proactive and forward thinking</span><span class="evp-pill">Support &amp; inspire each other</span><span class="evp-pill">Care</span><span class="evp-pill">Have respect</span><span class="evp-pill">Be trusting</span><span class="evp-pill">Be professional</span><span class="evp-pill">Contribute to a positive culture</span><span class="evp-pill">Be open and honest</span></div></div>
+      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:#fafbff;font-size:12.5px;color:var(--muted);line-height:1.6;"><span style="display:inline-block;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px;vertical-align:middle;">EVP</span>Strengths before strategy. Recognising what someone has done well builds confidence and creates a positive foundation before any evaluative conversation. This is also where EVP behaviours are explored.<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"><span class="evp-pill">Commit to our brand &amp; values</span><span class="evp-pill">Value each other</span><span class="evp-pill">Be proactive and forward thinking</span><span class="evp-pill">Support &amp; inspire each other</span><span class="evp-pill">Care</span><span class="evp-pill">Have respect</span><span class="evp-pill">Be trusting</span><span class="evp-pill">Be professional</span><span class="evp-pill">Contribute to a positive culture</span><span class="evp-pill">Be open and honest</span></div></div>
       <div class="sda-strip">
           <div class="sda-strip-header">
             <span class="sda-strip-title">📋 Alignment to SDI Standard V9.0</span>
@@ -365,7 +370,7 @@
       <div class="nav-btns"><button class="btn btn-ghost" onclick="showSection(0)">← Check-in &amp; Wellbeing</button><div class="pips" id="pips-1"><div class="pip "></div><div class="pip cur"></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div></div><button class="btn btn-navy" onclick="showSection(2)">Next: Role Clarity &amp; Day-to-Day →</button></div>
     </div><div id="sec-2" class="sec-card" style="display:none;">
       <div class="sec-head"><h2>💼 Role Clarity &amp; Day-to-Day</h2><span class="sec-n">Section 3 of 8</span></div>
-      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.6;">People do their best work when they know what's expected. This section establishes role clarity before any goal discussion — there's no point talking about where we're going if someone is unclear about where they stand today.</div>
+      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:#fafbff;font-size:12.5px;color:var(--muted);line-height:1.6;">People do their best work when they know what's expected. This section establishes role clarity before any goal discussion — there's no point talking about where we're going if someone is unclear about where they stand today.</div>
       <div class="sda-strip">
           <div class="sda-strip-header">
             <span class="sda-strip-title">📋 Alignment to SDI Standard V9.0</span>
@@ -395,7 +400,7 @@
       <div class="nav-btns"><button class="btn btn-ghost" onclick="showSection(1)">← Reflection &amp; Achievements</button><div class="pips" id="pips-2"><div class="pip "></div><div class="pip "></div><div class="pip cur"></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div></div><button class="btn btn-navy" onclick="showSection(3)">Next: Goals, Strategy &amp; Belonging →</button></div>
     </div><div id="sec-3" class="sec-card" style="display:none;">
       <div class="sec-head"><h2>🎯 Goals, Strategy &amp; Belonging</h2><span class="sec-n">Section 4 of 8</span></div>
-      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.6;">With role clarity established, we connect to the bigger picture. This section explores alignment with company goals, surfaces blockers early, and asks whether the employee feels their voice genuinely shapes things here.</div>
+      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:#fafbff;font-size:12.5px;color:var(--muted);line-height:1.6;">With role clarity established, we connect to the bigger picture. This section explores alignment with company goals, surfaces blockers early, and asks whether the employee feels their voice genuinely shapes things here.</div>
       <div class="sda-strip">
           <div class="sda-strip-header">
             <span class="sda-strip-title">📋 Alignment to SDI Standard V9.0</span>
@@ -425,7 +430,7 @@
       <div class="nav-btns"><button class="btn btn-ghost" onclick="showSection(2)">← Role Clarity &amp; Day-to-Day</button><div class="pips" id="pips-3"><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip cur"></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div></div><button class="btn btn-navy" onclick="showSection(4)">Next: Growth &amp; Development →</button></div>
     </div><div id="sec-4" class="sec-card" style="display:none;">
       <div class="sec-head"><h2>🚀 Growth &amp; Development</h2><span class="sec-n">Section 5 of 8</span></div>
-      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.6;">Investing in people's growth is one of the most powerful ways to retain talent. This section covers career ambitions, learning needs, and readiness for the future — including how the employee feels about new technology and the evolving nature of their role.</div>
+      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:#fafbff;font-size:12.5px;color:var(--muted);line-height:1.6;">Investing in people's growth is one of the most powerful ways to retain talent. This section covers career ambitions, learning needs, and readiness for the future — including how the employee feels about new technology and the evolving nature of their role.</div>
       <div class="sda-strip">
           <div class="sda-strip-header">
             <span class="sda-strip-title">📋 Alignment to SDI Standard V9.0</span>
@@ -455,7 +460,7 @@
       <div class="nav-btns"><button class="btn btn-ghost" onclick="showSection(3)">← Goals, Strategy &amp; Belonging</button><div class="pips" id="pips-4"><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip cur"></div><div class="pip "></div><div class="pip "></div><div class="pip "></div></div><button class="btn btn-navy" onclick="showSection(5)">Next: Relationships &amp; Communication →</button></div>
     </div><div id="sec-5" class="sec-card" style="display:none;">
       <div class="sec-head"><h2>💬 Relationships &amp; Communication</h2><span class="sec-n">Section 6 of 8</span></div>
-      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.6;">Strong communication underpins everything. This section is deliberately two-way — it asks the employee how they experience communication, and invites the manager to reflect on what they could do better. That mutuality builds trust.</div>
+      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:#fafbff;font-size:12.5px;color:var(--muted);line-height:1.6;">Strong communication underpins everything. This section is deliberately two-way — it asks the employee how they experience communication, and invites the manager to reflect on what they could do better. That mutuality builds trust.</div>
       <div class="sda-strip">
           <div class="sda-strip-header">
             <span class="sda-strip-title">📋 Alignment to SDI Standard V9.0</span>
@@ -485,7 +490,7 @@
       <div class="nav-btns"><button class="btn btn-ghost" onclick="showSection(4)">← Growth &amp; Development</button><div class="pips" id="pips-5"><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip cur"></div><div class="pip "></div><div class="pip "></div></div><button class="btn btn-navy" onclick="showSection(6)">Next: Resource &amp; Future Planning →</button></div>
     </div><div id="sec-6" class="sec-card" style="display:none;">
       <div class="sec-head"><h2>🏗️ Resource &amp; Future Planning</h2><span class="sec-n">Section 7 of 8</span></div>
-      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.6;">The people doing the work every day have the clearest view of where the gaps are. This section invites the employee to think strategically — providing ground-level insight that directly informs hiring decisions and how the organisation plans ahead.</div>
+      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:#fafbff;font-size:12.5px;color:var(--muted);line-height:1.6;">The people doing the work every day have the clearest view of where the gaps are. This section invites the employee to think strategically — providing ground-level insight that directly informs hiring decisions and how the organisation plans ahead.</div>
       <div class="sda-strip">
           <div class="sda-strip-header">
             <span class="sda-strip-title">📋 Alignment to SDI Standard V9.0</span>
@@ -515,7 +520,7 @@
       <div class="nav-btns"><button class="btn btn-ghost" onclick="showSection(5)">← Relationships &amp; Communication</button><div class="pips" id="pips-6"><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip "></div><div class="pip cur"></div><div class="pip "></div></div><button class="btn btn-navy" onclick="showSection(7)">Next: Feedback &amp; Close →</button></div>
     </div><div id="sec-7" class="sec-card" style="display:none;">
       <div class="sec-head"><h2>📣 Feedback &amp; Close</h2><span class="sec-n">Section 8 of 8</span></div>
-      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.6;">The employee's open floor — a space to raise anything that hasn't come up elsewhere, share suggestions, or flag things that need to go further. Ending the review here signals that their voice genuinely matters, and that this is a conversation, not an appraisal.</div>
+      <div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:#fafbff;font-size:12.5px;color:var(--muted);line-height:1.6;">The employee's open floor — a space to raise anything that hasn't come up elsewhere, share suggestions, or flag things that need to go further. Ending the review here signals that their voice genuinely matters, and that this is a conversation, not an appraisal.</div>
       <div class="sda-strip">
           <div class="sda-strip-header">
             <span class="sda-strip-title">📋 Alignment to SDI Standard V9.0</span>
@@ -602,43 +607,43 @@
       <div class="sum-card-head"><h3>Wellbeing indicators — averaged across sections</h3></div>
       <div id="kpi-sum"></div>
     </div>
-    <div id="sum-carry" style="display:none;background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);padding:18px 22px;margin-bottom:20px;"></div>
-    <div style="background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);padding:18px 22px;margin-bottom:20px;">
+    <div id="sum-carry" style="display:none;background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);padding:18px 22px;margin-bottom:20px;"></div>
+    <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);padding:18px 22px;margin-bottom:20px;">
       <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:12px;">💚 Wellbeing Index — Section 1</div>
       <div id="sum-wellbeing-score"></div>
     </div>
-    <div style="background:var(--card);border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);padding:18px 22px;margin-bottom:20px;">
+    <div style="background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);padding:18px 22px;margin-bottom:20px;">
       <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:12px;">📈 Overall Rating Trend</div>
       <div id="sum-trend"></div>
     </div>
-    <div style="background:var(--card);border:2px solid var(--navy-mid);border-radius:10px;padding:18px 22px;margin-bottom:20px;">
+    <div style="background:#fff;border:2px solid #1e3a5f;border-radius:10px;padding:18px 22px;margin-bottom:20px;">
       <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
         <div style="font-size:20px;">🎯</div>
         <div>
-          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--navy);margin-bottom:2px;">Manager commitment</div>
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1e3a5f;margin-bottom:2px;">Manager commitment</div>
           <div style="font-size:11px;color:var(--muted);">What the manager committed to do before the next review</div>
         </div>
       </div>
-      <div id="sum-commitment" style="font-size:13px;color:var(--ink);line-height:1.7;font-style:italic;padding:10px 14px;background:var(--surface);border-radius:6px;border-left:3px solid var(--navy-mid);">No commitment recorded yet.</div>
+      <div id="sum-commitment" style="font-size:13px;color:var(--ink);line-height:1.7;font-style:italic;padding:10px 14px;background:#f8f9fb;border-radius:6px;border-left:3px solid #1e3a5f;">No commitment recorded yet.</div>
     </div>
     <div class="sum-card">
       <div class="sum-card-head"><h3>Agreed actions</h3></div>
       <table class="act-table">
-        <thead><tr><th style="width:36px">#</th><th>Action</th><th style="width:130px">Source</th><th style="width:150px">Owner</th><th style="width:130px">Target date</th></tr></thead>
+        <thead><tr><th style="width:36px">#</th><th>Action</th><th style="width:170px">Owner</th><th style="width:250px">Status</th><th style="width:170px">Target date</th></tr></thead>
         <tbody id="act-tbody"></tbody>
       </table>
     </div>
     <div class="sum-card">
       <div class="sum-card-head" style="background:#581c87;"><h3>🛡 Manager reflection — psychological safety checklist</h3></div>
       <div style="padding:18px 22px;">
-        <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;padding:11px 14px;background:rgba(167,139,250,.14);border-left:4px solid #a855f7;"><strong style="color:#c4b5fd;">Complete this after the review, not during it.</strong> These prompts help you notice patterns that questions alone cannot capture. Psychological safety cannot be directly measured — but it can be inferred from how the conversation felt.</div>
+        <div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:14px;padding:11px 14px;background:#fdf4ff;border-left:4px solid #a855f7;"><strong style="color:#7e22ce;">Complete this after the review, not during it.</strong> These prompts help you notice patterns that questions alone cannot capture. Psychological safety cannot be directly measured — but it can be inferred from how the conversation felt.</div>
         <div id="refl-list" style="display:flex;flex-direction:column;gap:9px;"></div>
       <div style="margin-top:20px;">
         <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:12px;">⭐ Self-assessment — conversation quality</div>
         <div id="refl-self"></div>
         <div id="refl-score"></div>
       </div>
-        <textarea id="refl-note-ta" style="width:100%;margin-top:14px;border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;font-family:Arial,sans-serif;color:var(--ink);outline:none;resize:vertical;min-height:72px;" placeholder="Any patterns or concerns to note privately after this review…" oninput="S.reflNote=this.value;autosave()"></textarea>
+        <textarea id="refl-note-ta" style="width:100%;margin-top:14px;border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:13px;font-family:inherit;color:var(--ink);outline:none;resize:vertical;min-height:72px;" placeholder="Any patterns or concerns to note privately after this review…" oninput="S.reflNote=this.value;autosave()"></textarea>
       </div>
     </div>
 
@@ -663,9 +668,9 @@
 
   <!-- KPI PAGE -->
   <div id="page-kpi" class="page">
-    <div style="background:var(--navy-bg);border-radius:var(--radius);padding:22px 26px;margin-bottom:20px;">
-      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.6);margin-bottom:6px;">Service Desk Institute®</div>
-      <div style="font-size:18pt;font-weight:700;color:#fff;letter-spacing:-.3px;display:flex;align-items:center;gap:10px;"><span style="background:rgba(255,255,255,.15);color:#fff;font-size:13px;font-weight:700;padding:3px 10px;border-radius:4px;">5</span> Key Performance Indicators</div><div style="font-size:11px;color:rgba(255,255,255,.6);margin-top:2px;">Section 5 of 9</div>
+    <div style="background:var(--navy);border-radius:var(--radius);padding:22px 26px;margin-bottom:20px;">
+      <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:rgba(255,255,255,.4);margin-bottom:6px;">Service Desk Institute®</div>
+      <div style="font-size:18pt;font-weight:700;color:#fff;letter-spacing:-.3px;display:flex;align-items:center;gap:10px;"><span style="background:rgba(255,255,255,.15);color:#fff;font-size:13px;font-weight:700;padding:3px 10px;border-radius:4px;">5</span> Key Performance Indicators</div><div style="font-size:11px;color:rgba(255,255,255,.4);margin-top:2px;">Section 5 of 9</div>
       <div style="font-size:13px;color:rgba(255,255,255,.5);margin-top:4px;">Generic KPIs for this review period — update targets and actuals, set RAG status, and add commentary.</div>
     </div>
     <div class="sum-card" style="margin-bottom:16px;">
@@ -679,19 +684,19 @@
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;">
             <div style="text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 6px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q1</div>
-              <div style="font-size:12px;font-weight:700;color:var(--navy);">£869,219</div><div id="qtr-rev_q1" onclick="setQtr('rev_q1')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
+              <div style="font-size:12px;font-weight:700;color:var(--navy);">£869,219</div><div id="qtr-rev_q1" onclick="setQtr('rev_q1')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:#d1d5db;display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
             </div>
             <div style="text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 6px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q2</div>
-              <div style="font-size:12px;font-weight:700;color:var(--navy);">£544,928</div><div id="qtr-rev_q2" onclick="setQtr('rev_q2')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
+              <div style="font-size:12px;font-weight:700;color:var(--navy);">£544,928</div><div id="qtr-rev_q2" onclick="setQtr('rev_q2')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:#d1d5db;display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
             </div>
             <div style="text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 6px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q3</div>
-              <div style="font-size:12px;font-weight:700;color:var(--navy);">£480,647</div><div id="qtr-rev_q3" onclick="setQtr('rev_q3')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
+              <div style="font-size:12px;font-weight:700;color:var(--navy);">£480,647</div><div id="qtr-rev_q3" onclick="setQtr('rev_q3')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:#d1d5db;display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
             </div>
             <div style="text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 6px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q4</div>
-              <div style="font-size:12px;font-weight:700;color:var(--navy);">£608,217</div><div id="qtr-rev_q4" onclick="setQtr('rev_q4')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
+              <div style="font-size:12px;font-weight:700;color:var(--navy);">£608,217</div><div id="qtr-rev_q4" onclick="setQtr('rev_q4')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:#d1d5db;display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
             </div>
           </div>
         </div>
@@ -703,19 +708,19 @@
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:12px;">
             <div style="text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 6px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q1</div>
-              <div style="font-size:12px;font-weight:700;color:var(--red);">£460,750</div><div id="qtr-gp_q1" onclick="setQtr('gp_q1')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
+              <div style="font-size:12px;font-weight:700;color:var(--red);">£460,750</div><div id="qtr-gp_q1" onclick="setQtr('gp_q1')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:#d1d5db;display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
             </div>
             <div style="text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 6px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q2</div>
-              <div style="font-size:12px;font-weight:700;color:var(--red);">£407,667</div><div id="qtr-gp_q2" onclick="setQtr('gp_q2')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
+              <div style="font-size:12px;font-weight:700;color:var(--red);">£407,667</div><div id="qtr-gp_q2" onclick="setQtr('gp_q2')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:#d1d5db;display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
             </div>
             <div style="text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 6px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q3</div>
-              <div style="font-size:12px;font-weight:700;color:var(--red);">£344,954</div><div id="qtr-gp_q3" onclick="setQtr('gp_q3')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
+              <div style="font-size:12px;font-weight:700;color:var(--red);">£344,954</div><div id="qtr-gp_q3" onclick="setQtr('gp_q3')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:#d1d5db;display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
             </div>
             <div style="text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:8px 6px;">
               <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);">Q4</div>
-              <div style="font-size:12px;font-weight:700;color:var(--red);">£442,039</div><div id="qtr-gp_q4" onclick="setQtr('gp_q4')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:rgba(255,255,255,.45);display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
+              <div style="font-size:12px;font-weight:700;color:var(--red);">£442,039</div><div id="qtr-gp_q4" onclick="setQtr('gp_q4')" style="margin-top:5px;cursor:pointer;font-size:11px;font-weight:700;width:22px;height:22px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:#d1d5db;display:flex;align-items:center;justify-content:center;margin-left:auto;margin-right:auto;transition:all .15s;user-select:none;">·</div>
             </div>
           </div>
         </div>
@@ -864,7 +869,7 @@
     </div>
     <div class="rating-footer" style="margin-top:16px;">
       <label>Manager rating:</label>
-      <div class="stars"><span class="kpi-star star" onclick="setKpiRating(1)" style="color:rgba(255,255,255,.45);font-size:20px;cursor:pointer;transition:color .1s;">★</span><span class="kpi-star star" onclick="setKpiRating(2)" style="color:rgba(255,255,255,.45);font-size:20px;cursor:pointer;transition:color .1s;">★</span><span class="kpi-star star" onclick="setKpiRating(3)" style="color:rgba(255,255,255,.45);font-size:20px;cursor:pointer;transition:color .1s;">★</span><span class="kpi-star star" onclick="setKpiRating(4)" style="color:rgba(255,255,255,.45);font-size:20px;cursor:pointer;transition:color .1s;">★</span><span class="kpi-star star" onclick="setKpiRating(5)" style="color:rgba(255,255,255,.45);font-size:20px;cursor:pointer;transition:color .1s;">★</span></div>
+      <div class="stars"><span class="kpi-star star" onclick="setKpiRating(1)" style="color:#e5e7eb;font-size:20px;cursor:pointer;transition:color .1s;">★</span><span class="kpi-star star" onclick="setKpiRating(2)" style="color:#e5e7eb;font-size:20px;cursor:pointer;transition:color .1s;">★</span><span class="kpi-star star" onclick="setKpiRating(3)" style="color:#e5e7eb;font-size:20px;cursor:pointer;transition:color .1s;">★</span><span class="kpi-star star" onclick="setKpiRating(4)" style="color:#e5e7eb;font-size:20px;cursor:pointer;transition:color .1s;">★</span><span class="kpi-star star" onclick="setKpiRating(5)" style="color:#e5e7eb;font-size:20px;cursor:pointer;transition:color .1s;">★</span></div>
       <input class="rating-note" type="text" placeholder="Add a note for this section…" oninput="setKpiNote(this.value)" id="kpi-rating-note">
     </div>
     <div class="rating-guide">Manager rating — your overall assessment of this area based on the conversation. &nbsp;<span style="color:var(--amber);font-weight:700;">★</span> 1 Needs attention &nbsp;·&nbsp; <span style="color:var(--amber);font-weight:700;">★★</span> 2 Below expectations &nbsp;·&nbsp; <span style="color:var(--amber);font-weight:700;">★★★</span> 3 Meeting expectations &nbsp;·&nbsp; <span style="color:var(--amber);font-weight:700;">★★★★</span> 4 Exceeding &nbsp;·&nbsp; <span style="color:var(--amber);font-weight:700;">★★★★★</span> 5 Outstanding. &nbsp;Rate what you heard in the conversation, not just what was written.</div>

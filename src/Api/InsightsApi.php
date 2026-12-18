@@ -9,9 +9,10 @@ use SdiHr\Db;
 use SdiHr\Input;
 
 /**
- * Company-wide 1-2-1 summary: totals and averages across all signed-off (Complete) reviews.
- * Who may see it is decided by Access::canSeeCompanySummary (the CEO, agreed 18 Dec 2026).
- * Only totals and averages are returned, never names or individual answers.
+ * Company-wide 1-2-1 summary across all signed-off (Complete) reviews: totals and averages,
+ * plus one line per person (name, latest review date and scores) so the CEO can see who needs attention.
+ * Who may see it is decided by Access::canSeeCompanySummary (the CEO only, agreed 18 Dec 2026).
+ * Individual answers and comments are never returned; open 1-2-1 History for those.
  *
  * Scores use the same rules as the review summary screen:
  *  - Overall rating: the average of the section star ratings (1-5) plus the KPI rating.
@@ -30,10 +31,12 @@ final class InsightsApi
             throw new ApiError('The company summary is only available to the CEO.', 403);
         }
         $depts = [];
+        $members = [];
         $reviewable = 0; // people with a line manager, so someone can hold a 1-2-1 with them
-        foreach (Db::all('SELECT email, department, manager_email FROM org_members') as $r) {
+        foreach (Db::all('SELECT email, full_name, job_title, department, manager_email FROM org_members') as $r) {
             $d = trim((string) ($r['department'] ?? ''));
             $depts[$r['email']] = $d !== '' ? $d : 'No department';
+            $members[strtolower((string) $r['email'])] = $r;
             if (trim((string) ($r['manager_email'] ?? '')) !== '') {
                 $reviewable++;
             }
@@ -87,7 +90,49 @@ final class InsightsApi
             $quarterOut[] = ['quarter' => (string) $q, 'reviews' => count($list)] + self::aggregate($list);
         }
 
+        // One line per person: everyone who has a line manager, plus anyone else with a signed-off review.
+        $counts = [];
+        foreach ($reviews as $rv) {
+            $k = strtolower((string) $rv['email']);
+            $counts[$k] = ($counts[$k] ?? 0) + 1;
+        }
+        $latestByKey = [];
+        foreach ($latest as $email => $rv) {
+            $latestByKey[strtolower((string) $email)] = $rv;
+        }
+        $people = [];
+        foreach ($members as $k => $m) {
+            if (trim((string) ($m['manager_email'] ?? '')) === '' && !isset($latestByKey[$k])) {
+                continue; // e.g. the CEO, who has no 1-2-1s
+            }
+            $people[$k] = $m;
+        }
+        foreach ($latestByKey as $k => $rv) {
+            $people[$k] ??= ['email' => $rv['email'], 'full_name' => '', 'job_title' => '', 'department' => '', 'manager_email' => ''];
+        }
+        $peopleOut = [];
+        foreach ($people as $k => $m) {
+            $rv = $latestByKey[$k] ?? null;
+            $mgr = strtolower(trim((string) ($m['manager_email'] ?? '')));
+            $mgrName = $mgr !== '' ? trim((string) ($members[$mgr]['full_name'] ?? '')) : '';
+            $peopleOut[] = [
+                'email' => (string) $m['email'],
+                'name' => trim((string) ($m['full_name'] ?? '')) !== '' ? trim((string) $m['full_name']) : (string) $m['email'],
+                'job_title' => trim((string) ($m['job_title'] ?? '')),
+                'department' => trim((string) ($m['department'] ?? '')) !== '' ? trim((string) $m['department']) : (isset($members[$k]) ? 'No department' : 'Not in the team now'),
+                'manager' => $mgrName !== '' ? $mgrName : ($mgr !== '' ? $mgr : ''),
+                'reviews' => $counts[$k] ?? 0,
+                'latest_date' => $rv['date'] ?? null,
+                'current' => $rv !== null && $rv['date'] >= $cutoff,
+                'overall' => $rv !== null && $rv['overall'] !== null ? round($rv['overall'], 2) : null,
+                'wellbeing' => $rv !== null && $rv['wellbeing'] !== null ? round($rv['wellbeing'], 2) : null,
+                'moods' => $rv['moods'] ?? ['happy' => null, 'energy' => null],
+            ];
+        }
+        usort($peopleOut, static fn ($a, $b) => strcasecmp($a['name'], $b['name']));
+
         return [
+            'people' => $peopleOut,
             'team_size' => $reviewable,
             'reviews_total' => count($reviews),
             'people_reviewed' => count($latest),

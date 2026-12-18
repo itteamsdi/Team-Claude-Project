@@ -57,6 +57,10 @@ final class OrgApi
         $isCfo = $in->bool('is_cfo') ? 1 : 0;
 
         $org = Access::org();
+        if ($isCeo === 1 && $mgr !== null) {
+            // The CEO sees everyone's records, so must sit at the top of the reporting line.
+            throw new ApiError('The CEO is at the top of the org chart, so cannot report to anyone. Set "Reports to" to none.');
+        }
         if ($mgr !== null) {
             if ($mgr === $email) {
                 throw new ApiError('A person cannot report to themselves.');

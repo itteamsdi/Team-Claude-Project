@@ -68,16 +68,16 @@ function buildActions(){
       {v:'open',  icon:'⏳', lbl:'Open'},
       {v:'done',  icon:'✅', lbl:'Done'},
       {v:'missed',icon:'❌', lbl:'Not done'}
-    ].map(b=>`<button onclick="setAction(${i},'status','${b.v}')" style="background:${st===b.v?(b.v==='done'?'rgba(111,240,173,.15)':b.v==='missed'?'rgba(255,122,138,.15)':'rgba(255,207,107,.15)'):'var(--surface)'};border:1px solid ${st===b.v?(b.v==='done'?'#86efac':b.v==='missed'?'#fca5a5':'#fde68a'):'var(--border)'};border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;white-space:nowrap;">${b.icon} ${b.lbl}</button>`).join('');
-    const owBtns=['Manager','Employee'].map(o=>`<button onclick="setAction(${i},'ownerType','${o}')" style="background:${(a.ownerType||'')===o?'var(--sdi-blue)':'var(--surface)'};color:${(a.ownerType||'')===o?'#fff':'var(--ink)'};border:1px solid ${(a.ownerType||'')===o?'var(--navy-mid)':'var(--border)'};border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;">${o}</button>`).join('');
+    ].map(b=>`<button onclick="setAction(${i},'status','${b.v}')" style="background:${st===b.v?(b.v==='done'?'#dcfce7':b.v==='missed'?'#fee2e2':'#fef3c7'):'#f3f4f6'};border:1px solid ${st===b.v?(b.v==='done'?'#86efac':b.v==='missed'?'#fca5a5':'#fde68a'):'#e5e7eb'};border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;white-space:nowrap;">${b.icon} ${b.lbl}</button>`).join('');
+    const owBtns=['Manager','Employee'].map(o=>`<button onclick="setAction(${i},'ownerType','${o}')" style="background:${(a.ownerType||'')===o?'#1e3a5f':'#f3f4f6'};color:${(a.ownerType||'')===o?'#fff':'var(--ink)'};border:1px solid ${(a.ownerType||'')===o?'#1e3a5f':'#e5e7eb'};border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;">${o}</button>`).join('');
     return `<tr style="opacity:${st==='done'?'0.6':'1'};">
       <td><div class="act-num">${i+1}</div></td>
-      <td><input type="text" class="inline-in" placeholder="Describe the action…" value="${esc(a.text)}" oninput="setAction(${i},'text',this.value)" style="text-decoration:${st==='done'?'line-through':'none'};"></td>
+      <td><input type="text" class="inline-in" placeholder="Describe the action…" value="${esc(a.text)}" oninput="setAction(${i},'text',this.value)" style="text-decoration:${st==='done'?'line-through':'none'};">${a.source?`<div style="font-size:10.5px;color:var(--muted);margin-top:3px;">From: ${esc(a.source)}</div>`:''}</td>
       <td><div style="display:flex;gap:4px;flex-wrap:wrap;">${owBtns}</div></td>
       <td><div style="display:flex;gap:4px;flex-wrap:wrap;">${stBtns}</div></td>
       <td style="display:flex;gap:6px;align-items:center;">
         <input type="date" class="inline-in" value="${esc(a.date)}" oninput="setAction(${i},'date',this.value)" style="flex:1;">
-        <button onclick="removeAction(${i})" style="background:none;border:none;color:rgba(255,255,255,.45);font-size:16px;cursor:pointer;padding:0 2px;line-height:1;" title="Remove">×</button>
+        <button onclick="removeAction(${i})" style="background:none;border:none;color:#d1d5db;font-size:16px;cursor:pointer;padding:0 2px;line-height:1;" title="Remove">×</button>
       </td>
     </tr>`;
   }).join('');
@@ -311,7 +311,7 @@ const dominantEmoji=id=>{
   return'<div style="font-size:15px;font-weight:700;color:var(--ink);">'+dom.em+' '+dom.lbl+'</div><div style="font-size:11px;color:var(--muted);">'+dom.n+' of '+total+'</div>'+flag;
 };
 const vc=(v,max)=>{const p=v/max;return p>=.7?'high':p>=.4?'mid':'low';};
-const stH=(n,sz=15)=>{let h='';for(let i=1;i<=5;i++)h+=`<span style="color:${i<=n?'var(--amber)':'rgba(255,255,255,.18)'};font-size:${sz}px;">★</span>`;return h;};
+const stH=(n,sz=15)=>{let h='';for(let i=1;i<=5;i++)h+=`<span style="color:${i<=n?'var(--amber)':'#e5e7eb'};font-size:${sz}px;">★</span>`;return h;};
 const avgW=id=>{const v=SECTIONS.map((_,si)=>S.wb[`${id}_${si}`]||0).filter(x=>x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:0;};
 const esc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
@@ -360,7 +360,7 @@ function clearState(){
   // Clear all textareas
   document.querySelectorAll('.resp-area').forEach(function(t){t.value='';});
   // Clear star ratings
-  document.querySelectorAll('.kpi-star,.rat-star').forEach(function(st){st.style.color='rgba(255,255,255,.18)';});
+  document.querySelectorAll('.kpi-star,.rat-star').forEach(function(st){st.style.color='#e5e7eb';});
   initResponses();buildCfoKpis();buildSidebar();buildHome();buildSections();
   const ce=document.getElementById('mgr-commitment');if(ce)ce.value='';
   ['prep-q1','prep-q2','prep-q3'].forEach(function(id){const el=document.getElementById(id);if(el)el.value='';});
@@ -383,7 +383,7 @@ function setKpiRating(val){
   if(!S.ratings['kpi'])S.ratings['kpi']={stars:0,note:''};
   S.ratings['kpi'].stars=S.ratings['kpi'].stars===val?0:val;
   document.querySelectorAll('.kpi-star').forEach((st,i)=>{
-    st.style.color=i<S.ratings['kpi'].stars?'var(--amber)':'rgba(255,255,255,.18)';
+    st.style.color=i<S.ratings['kpi'].stars?'var(--amber)':'#e5e7eb';
   });
   autosave();
 }
@@ -492,14 +492,14 @@ function buildTrend(){
       +'<div style="font-size:10px;font-weight:700;color:'+t.col+';">'+esc(String(h.avg))+'/5</div>'
       +'</div>';
     if(i<history.slice(-3).length-1||current){
-      html+='<div style="font-size:18px;color:rgba(255,255,255,.45);">→</div>';
+      html+='<div style="font-size:18px;color:#d1d5db;">→</div>';
     }
   });
   
   // Current review
   if(current){
     const t=getTrendLight(current);
-    html+='<div style="text-align:center;background:var(--surface);border-radius:8px;padding:8px 14px;">'
+    html+='<div style="text-align:center;background:#f0f4fa;border-radius:8px;padding:8px 14px;">'
       +'<div style="font-size:28px;">'+t.light+'</div>'
       +'<div style="font-size:10px;color:var(--muted);margin-top:3px;">This review</div>'
       +'<div style="font-size:11px;font-weight:700;color:'+t.col+';">'+current+'/5</div>'
@@ -560,7 +560,7 @@ function buildWellbeingScore(){
     +'</div>'
     +'<div style="flex:1;">'
     +'<div style="font-size:13px;font-weight:600;color:var(--ink);margin-bottom:6px;">'+band.label+'</div>'
-    +'<div style="background:rgba(255,255,255,.12);border-radius:99px;height:8px;overflow:hidden;">'
+    +'<div style="background:#e5e7eb;border-radius:99px;height:8px;overflow:hidden;">'
     +'<div style="background:'+band.col+';height:8px;border-radius:99px;width:'+pct+'%;transition:width .4s;"></div>'
     +'</div>'
     +'<div style="font-size:10px;color:var(--muted);margin-top:5px;">Based on '+[0,1,2,3,4].filter(ri=>(S.qratings||{})['0_'+ri]).length+' of 5 Section 1 responses</div>'
@@ -621,12 +621,12 @@ function calcReflScore(){
   const pct=((avg-1)/2)*100;
   const col=avg>=2.5?'#16a34a':avg>=1.5?'#d97706':'#dc2626';
   const lbl=avg>=2.5?'Strong conversation':avg>=1.5?'Good, room to improve':'Needs reflection';
-  el.innerHTML='<div style="margin-top:14px;padding:12px 16px;background:var(--surface);border-radius:8px;border-left:3px solid '+col+';">'
+  el.innerHTML='<div style="margin-top:14px;padding:12px 16px;background:#f8f9fb;border-radius:8px;border-left:3px solid '+col+';">'
     +'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">'
     +'<span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:'+col+';">Conversation quality</span>'
     +'<span style="font-size:13px;font-weight:700;color:'+col+';">'+avg.toFixed(1)+' / 3</span>'
     +'</div>'
-    +'<div style="background:rgba(255,255,255,.12);border-radius:99px;height:6px;"><div style="background:'+col+';height:6px;border-radius:99px;width:'+pct+'%;"></div></div>'
+    +'<div style="background:#e5e7eb;border-radius:99px;height:6px;"><div style="background:'+col+';height:6px;border-radius:99px;width:'+pct+'%;"></div></div>'
     +'<div style="font-size:11px;color:var(--muted);margin-top:5px;">'+lbl+'</div>'
     +'</div>';
 }
@@ -637,8 +637,8 @@ function buildCarryForward(){
   const cf=S.carryForward||[];
   if(!cf.length){el.style.display='none';return;}
   el.style.display='block';
-  el.innerHTML='<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#ffcf6b;margin-bottom:10px;">⚠️ Outstanding from last review</div>'
-    +cf.map(function(a,i){return '<div style="display:flex;align-items:flex-start;gap:10px;padding:8px 12px;background:rgba(255,207,107,.12);border:1px solid #fde68a;border-radius:7px;margin-bottom:6px;">'
+  el.innerHTML='<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#d97706;margin-bottom:10px;">⚠️ Outstanding from last review</div>'
+    +cf.map(function(a,i){return '<div style="display:flex;align-items:flex-start;gap:10px;padding:8px 12px;background:#fffbeb;border:1px solid #fde68a;border-radius:7px;margin-bottom:6px;">'
       +'<span style="font-size:16px;flex-shrink:0;">⏳</span>'
       +'<div style="flex:1;font-size:12.5px;color:var(--ink);">'+esc(a.text)+'<span style="font-size:10px;color:var(--muted);margin-left:8px;">'+esc(a.ownerType||'')+'</span></div>'
       +'</div>';}).join('');
@@ -652,7 +652,7 @@ function setQtr(key){
     const v=S.qtrs[key];
     el.textContent=v==='pass'?'✓':v==='fail'?'✗':'·';
     el.style.background=v==='pass'?'var(--surface)':v==='fail'?'var(--surface)':'var(--surface)';
-    el.style.color=v==='pass'?'var(--ink)':v==='fail'?'var(--ink)':'rgba(255,255,255,.45)';
+    el.style.color=v==='pass'?'var(--ink)':v==='fail'?'var(--ink)':'#d1d5db';
     el.style.borderColor=v==='pass'?'#6ee7b7':v==='fail'?'#fca5a5':'var(--border)';
   }
   autosave();
@@ -808,10 +808,10 @@ function buildSections(){
       const key=`${si}_${ri}`;
       const rd=S.responses[key]||{emp:row.emp||'',mgr:row.mgr||'',pmr:''};
       const qr=(S.qratings||{})[key]||null;
-      const empCell=`<div class="resp-wrap"><div class="resp-label lbl-emp">Employee</div><textarea class="resp-area ea" placeholder="Employee to complete…" oninput="setResp('${key}','emp',this.value)">${esc(rd.emp)}</textarea>${row.sl==="useful"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Not useful</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 Somewhat</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Very useful</button></div>`:row.sl==="morel"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 More</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 About right</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Less</button></div>`:row.sl==="yninv"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Yes</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 No</button></div>`:row.sl==="meaningful"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Not really</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 Somewhat</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Yes, very</button></div>`:row.sl==="notgreat"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Not great</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 OK</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Good</button></div>`:row.sl==="yn%"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Yes</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 No</button></div><div style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:var(--surface);border:1px solid var(--navy-mid);border-radius:8px;padding:7px 12px;"><span style="font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap;">% Hours beyond Contract</span><input type="number" min="0" max="100" placeholder="0" value="${esc((S.qratings||{})[key+'_pct']||'')}" oninput="setQPct('${key}',this.value)" style="width:52px;border:1px solid var(--navy-mid);border-radius:5px;padding:4px 6px;font-size:13px;font-weight:400;text-align:center;font-family:Arial,sans-serif;color:var(--navy);background:var(--card);"><span style="font-size:13px;font-weight:400;color:var(--muted);">%</span></div>`:row.sl==="%"?`<div style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:var(--surface);border:1px solid var(--navy-mid);border-radius:8px;padding:7px 12px;"><span style="font-size:11px;font-weight:400;color:var(--muted);white-space:nowrap;">% Hours beyond Contract</span><input type="number" min="0" max="100" placeholder="0" value="${esc((S.qratings||{})[key+'_pct']||'')}" oninput="setQPct('${key}',this.value)" style="width:52px;border:1px solid var(--navy-mid);border-radius:5px;padding:4px 6px;font-size:13px;font-weight:400;text-align:center;font-family:Arial,sans-serif;color:var(--navy);background:var(--card);"><span style="font-size:13px;font-weight:400;color:var(--muted);">%</span></div>`:row.sl==="chair"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">💬 Yes</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 No</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🪑 Escalate</button></div>`:row.sl==="mol"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 More</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Less</button></div>`:row.sl==="comm"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Poorly</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 OK</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Well</button></div>`:row.sl==="conf"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Confident</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Not confident</button></div>`:row.sl==="yn"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Yes</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 No</button></div>`:row.sl?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Struggling</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 Good</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Great</button></div>`:''}</div>`
+      const empCell=`<div class="resp-wrap"><div class="resp-label lbl-emp">Employee</div><textarea class="resp-area ea" placeholder="Employee to complete…" oninput="setResp('${key}','emp',this.value)">${esc(rd.emp)}</textarea>${row.sl==="useful"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Not useful</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 Somewhat</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Very useful</button></div>`:row.sl==="morel"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 More</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 About right</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Less</button></div>`:row.sl==="yninv"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Yes</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 No</button></div>`:row.sl==="meaningful"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Not really</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 Somewhat</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Yes, very</button></div>`:row.sl==="notgreat"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Not great</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 OK</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Good</button></div>`:row.sl==="yn%"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Yes</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 No</button></div><div style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:#f0f4fa;border:1px solid #c2d0e8;border-radius:8px;padding:7px 12px;"><span style="font-size:11px;font-weight:400;color:#4b6a8a;white-space:nowrap;">% Hours beyond Contract</span><input type="number" min="0" max="100" placeholder="0" value="${esc((S.qratings||{})[key+'_pct']||'')}" oninput="setQPct('${key}',this.value)" style="width:52px;border:1px solid #c2d0e8;border-radius:5px;padding:4px 6px;font-size:13px;font-weight:400;text-align:center;font-family:inherit;color:#1e3a5f;background:#fff;"><span style="font-size:13px;font-weight:400;color:#4b6a8a;">%</span></div>`:row.sl==="%"?`<div style="display:inline-flex;align-items:center;gap:8px;margin-top:10px;background:#f0f4fa;border:1px solid #c2d0e8;border-radius:8px;padding:7px 12px;"><span style="font-size:11px;font-weight:400;color:#4b6a8a;white-space:nowrap;">% Hours beyond Contract</span><input type="number" min="0" max="100" placeholder="0" value="${esc((S.qratings||{})[key+'_pct']||'')}" oninput="setQPct('${key}',this.value)" style="width:52px;border:1px solid #c2d0e8;border-radius:5px;padding:4px 6px;font-size:13px;font-weight:400;text-align:center;font-family:inherit;color:#1e3a5f;background:#fff;"><span style="font-size:13px;font-weight:400;color:#4b6a8a;">%</span></div>`:row.sl==="chair"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">💬 Yes</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 No</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🪑 Escalate</button></div>`:row.sl==="mol"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 More</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Less</button></div>`:row.sl==="comm"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Poorly</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 OK</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Well</button></div>`:row.sl==="conf"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Confident</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Not confident</button></div>`:row.sl==="yn"?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Yes</button><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 No</button></div>`:row.sl?`<div class="q-rate-wrap"><button class="q-rate-btn ${qr==='struggling'?'sel-struggling':''}" onclick="setQRating('${key}','struggling')">😟 Struggling</button><button class="q-rate-btn ${qr==='good'?'sel-good':''}" onclick="setQRating('${key}','good')">🙂 Good</button><button class="q-rate-btn ${qr==='great'?'sel-great':''}" onclick="setQRating('${key}','great')">😁 Great</button></div>`:''}</div>`
       const mgrCell=`<div class="resp-wrap"><div class="resp-label lbl-mgr">Manager</div><textarea class="resp-area ma" placeholder="Manager to complete…" oninput="setResp('${key}','mgr',this.value)">${esc(rd.mgr)}</textarea></div>`;
       const pmrCell=`<div class="resp-wrap"><div class="resp-label lbl-pmr">Chair note</div><textarea class="resp-area pa" placeholder="Chair to add notes…" oninput="setResp('${key}','pmr',this.value)">${esc(rd.pmr)}</textarea></div>`;
-      return `<tr><td style="width:28%;vertical-align:top;"><div class="q-text"><div style="display:flex;gap:7px;align-items:flex-start;"><span class="q-num" style="flex-shrink:0;">${si<4?si+1:si+2}.${ri+1}</span><span>${row.q}</span></div></div><div style="margin-top:6px;"><button class="act-q-btn" onclick="addActionFromQ('${esc(row.q)}','${esc(s.title)}')" title="Add as action" style="font-size:10px;padding:2px 8px;">+ Add as action</button></div>${row.sub?`<div class="q-sub">${row.sub}</div>`:''}
+      return `<tr><td style="width:28%;vertical-align:top;"><div class="q-text"><div style="display:flex;gap:7px;align-items:flex-start;"><span class="q-num" style="flex-shrink:0;">${si<4?si+1:si+2}.${ri+1}</span><span>${row.q}</span></div></div><div style="margin-top:6px;"><button class="act-q-btn" data-q="${esc(row.q)}" data-s="${esc(s.title)}" onclick="addActionFromQ(this.dataset.q,this.dataset.s)" title="Add as action" style="font-size:10px;padding:2px 8px;">+ Add as action</button></div>${row.sub?`<div class="q-sub">${row.sub}</div>`:''}
       </td><td style="width:24%">${empCell}</td><td style="width:24%">${mgrCell}</td><td style="width:24%">${pmrCell}</td></tr>`;
     }).join('');
 
@@ -836,15 +836,15 @@ function buildSections(){
           </div>
           <div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:6px;">
             <span style="background:linear-gradient(135deg,rgba(2,132,199,0.9),rgba(3,105,161,0.85));color:#fff;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:5px;white-space:nowrap;margin-top:2px;box-shadow:0 2px 8px rgba(2,132,199,0.3),inset 0 1px 0 rgba(255,255,255,0.25);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.2);">SDA</span>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;">${s.sda.map(t=>`<span style="background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(224,242,254,0.16));border:1px solid rgba(2,132,199,0.5);border-radius:6px;padding:2px 9px;font-size:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 1px 3px rgba(2,132,199,0.08);backdrop-filter:blur(4px);"><span style="font-weight:700;color:#7dd3fc;">${t.ref}</span> <span style="color:var(--ink);">${t.label}</span></span>`).join('')}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">${s.sda.map(t=>`<span style="background:linear-gradient(135deg,rgba(255,255,255,0.85),rgba(224,242,254,0.6));border:1px solid rgba(2,132,199,0.2);border-radius:6px;padding:2px 9px;font-size:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),0 1px 3px rgba(2,132,199,0.08);backdrop-filter:blur(4px);"><span style="font-weight:700;color:#0369a1;">${t.ref}</span> <span style="color:#374151;">${t.label}</span></span>`).join('')}</div>
           </div>
           ${s.sdm&&s.sdm.length?`<div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:6px;">
             <span style="background:linear-gradient(135deg,rgba(217,119,6,0.9),rgba(180,83,9,0.85));color:#fff;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:5px;white-space:nowrap;margin-top:2px;box-shadow:0 2px 8px rgba(217,119,6,0.3),inset 0 1px 0 rgba(255,255,255,0.25);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.2);">SDM</span>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;">${s.sdm.map(t=>`<span style="background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(254,243,199,0.16));border:1px solid rgba(217,119,6,0.5);border-radius:6px;padding:2px 9px;font-size:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 1px 3px rgba(217,119,6,0.08);backdrop-filter:blur(4px);"><span style="font-weight:700;color:#ffcf6b;">${t.ref}</span> <span style="color:var(--ink);">${t.label}</span></span>`).join('')}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">${s.sdm.map(t=>`<span style="background:linear-gradient(135deg,rgba(255,255,255,0.85),rgba(254,243,199,0.6));border:1px solid rgba(217,119,6,0.2);border-radius:6px;padding:2px 9px;font-size:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),0 1px 3px rgba(217,119,6,0.08);backdrop-filter:blur(4px);"><span style="font-weight:700;color:#b45309;">${t.ref}</span> <span style="color:#374151;">${t.label}</span></span>`).join('')}</div>
           </div>`:''}
           ${s.bps&&s.bps.length?`<div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:6px;">
             <span style="background:linear-gradient(135deg,rgba(5,150,105,0.9),rgba(4,120,87,0.85));color:#fff;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;padding:3px 8px;border-radius:5px;white-space:nowrap;margin-top:2px;box-shadow:0 2px 8px rgba(5,150,105,0.3),inset 0 1px 0 rgba(255,255,255,0.25);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,0.2);">SDC</span>
-            <div style="display:flex;flex-wrap:wrap;gap:4px;">${s.bps.map(t=>`<span style="background:linear-gradient(135deg,rgba(255,255,255,0.05),rgba(209,250,229,0.16));border:1px solid rgba(5,150,105,0.5);border-radius:6px;padding:2px 9px;font-size:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.12),0 1px 3px rgba(5,150,105,0.08);backdrop-filter:blur(4px);"><span style="font-weight:700;color:#6ff0ad;">${t.ref}</span> <span style="color:var(--ink);">${t.label}</span></span>`).join('')}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;">${s.bps.map(t=>`<span style="background:linear-gradient(135deg,rgba(255,255,255,0.85),rgba(209,250,229,0.6));border:1px solid rgba(5,150,105,0.2);border-radius:6px;padding:2px 9px;font-size:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),0 1px 3px rgba(5,150,105,0.08);backdrop-filter:blur(4px);"><span style="font-weight:700;color:#059669;">${t.ref}</span> <span style="color:#374151;">${t.label}</span></span>`).join('')}</div>
           </div>`:''}
           ${s.sdaReason?`<div class="sda-strip-reason">${s.sdaReason}</div>`:''}
         </div>`
@@ -852,13 +852,13 @@ function buildSections(){
     const ritualCard=si===0?'<div style="background:linear-gradient(135deg,#1e3a5f,#2d5a8e);border-radius:8px;margin:16px 22px 4px;padding:16px 20px;display:flex;gap:14px;align-items:flex-start;"><div style="font-size:22px;flex-shrink:0;">🤝</div><div><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:rgba(255,255,255,.5);margin-bottom:4px;">Opening &#8212; manager to read aloud</div><div style="font-size:13px;color:#fff;line-height:1.7;font-style:italic;">&#8220;This is your time. There are no wrong answers and nothing said here goes beyond this room unless we agree otherwise. I&#39;m here to listen.&#8221;</div></div></div>':'';
     return `<div id="sec-${si}" class="sec-card" style="display:none;">
       <div class="sec-head"><h2><span class="sec-num-badge">${si>3?si+2:si+1}</span> ${s.icon} ${s.title}</h2><span class="sec-n">Section ${si>3?si+2:si+1} of 9</span></div>
-      ${getRitualCard(si)}<div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:var(--surface);font-size:12.5px;color:var(--muted);line-height:1.6;">${s.evp?`<span style="display:inline-block;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px;vertical-align:middle;">EVP</span>`:''}${s.desc}${s.evp?`<div style="display:flex;flex-wrap:nowrap;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px;">${EVP.map(v=>`<span class="evp-pill">${v}</span>`).join('')}</div>`:''}</div>
+      ${getRitualCard(si)}<div style="padding:10px 22px 12px;border-bottom:1px solid var(--border);background:#fafbff;font-size:12.5px;color:var(--muted);line-height:1.6;">${s.evp?`<span style="display:inline-block;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px;vertical-align:middle;">EVP</span>`:''}${s.desc}${s.evp?`<div style="display:flex;flex-wrap:nowrap;gap:6px;margin-top:8px;overflow-x:auto;padding-bottom:4px;">${EVP.map(v=>`<span class="evp-pill">${v}</span>`).join('')}</div>`:''}</div>
       ${sdaStrip}
       <table class="qt">
         <thead><tr><th style="width:28%">Question</th><th style="width:24%">Employee Response<br><span style="font-weight:400;color:var(--blue);text-transform:none;letter-spacing:0;font-size:10px;">Employee</span></th><th style="width:24%">Manager Response<br><span style="font-weight:400;color:var(--muted);text-transform:none;letter-spacing:0;font-size:10px;">(Manager — during or after)</span></th><th style="width:24%">Chair Note<br><span style="font-weight:400;color:var(--ink);text-transform:none;letter-spacing:0;font-size:10px;">Chair</span></th></tr></thead>
         <tbody>${rows}</tbody>
       </table>
-      ${si===7?`<div style='background:var(--card);border:2px solid var(--navy-mid);border-radius:10px;margin:16px 22px 4px;padding:16px 20px;'><div style='display:flex;align-items:center;gap:10px;margin-bottom:10px;'><div style='font-size:18px;'>🎯</div><div><div style='font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--navy);margin-bottom:2px;'>Manager commitment</div><div style='font-size:12px;color:var(--muted);'>Before our next review, I commit to&hellip;</div></div></div><textarea id='mgr-commitment' rows='3' placeholder='Write your commitment to your employee here&hellip;' oninput='saveMgrCommitment(this.value)' style='width:100%;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12.5px;font-family:Arial,sans-serif;resize:vertical;box-sizing:border-box;color:var(--ink);'>${esc(S.mgrCommitment||'')}</textarea></div>`:''}\n      <div class="indicators">
+      ${si===7?`<div style='background:#fff;border:2px solid #1e3a5f;border-radius:10px;margin:16px 22px 4px;padding:16px 20px;'><div style='display:flex;align-items:center;gap:10px;margin-bottom:10px;'><div style='font-size:18px;'>🎯</div><div><div style='font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#1e3a5f;margin-bottom:2px;'>Manager commitment</div><div style='font-size:12px;color:var(--muted);'>Before our next review, I commit to&hellip;</div></div></div><textarea id='mgr-commitment' rows='3' placeholder='Write your commitment to your employee here&hellip;' oninput='saveMgrCommitment(this.value)' style='width:100%;border:1px solid var(--border);border-radius:6px;padding:8px 10px;font-size:12.5px;font-family:inherit;resize:vertical;box-sizing:border-box;color:var(--ink);'>${esc(S.mgrCommitment||'')}</textarea></div>`:''}\n      <div class="indicators">
         <div class="ind-title"><span class="ind-emp-badge">Employee</span> How are you feeling about this section?</div>
         
         <div class="ind-grid">${inds}</div>
@@ -918,7 +918,7 @@ function buildSummary(){
 
   // Section table — with previous rating input and trend
   const trendIcon=(prev,curr)=>{
-    if(!prev||!curr) return '<span style="color:rgba(255,255,255,.45);font-size:13px;">—</span>';
+    if(!prev||!curr) return '<span style="color:#d1d5db;font-size:13px;">—</span>';
     if(curr>prev) return `<span style="color:var(--green);font-size:15px;font-weight:700;">↑</span><span style="font-size:11px;color:var(--green);margin-left:3px;">+${curr-prev}</span>`;
     if(curr<prev) return `<span style="color:var(--red);font-size:15px;font-weight:700;">↓</span><span style="font-size:11px;color:var(--red);margin-left:3px;">${curr-prev}</span>`;
     return '<span style="color:var(--muted);font-size:13px;">→</span>';
@@ -926,10 +926,10 @@ function buildSummary(){
   const prevStarsHtml=(si)=>{
     const pv=S.prevRatings[si]||0;
     let h='<div style="display:flex;gap:3px;">';
-    for(let i=1;i<=5;i++) h+=`<span style="font-size:16px;cursor:pointer;color:${i<=pv?'#a855f7':'rgba(255,255,255,.18)'};transition:color .1s;" onclick="setPrevRating(${si},${i})" title="Set last review rating to ${i}">★</span>`;
+    for(let i=1;i<=5;i++) h+=`<span style="font-size:16px;cursor:pointer;color:${i<=pv?'#a855f7':'#e5e7eb'};transition:color .1s;" onclick="setPrevRating(${si},${i})" title="Set last review rating to ${i}">★</span>`;
     h+='</div>';
     if(pv>0) h+=`<div style="font-size:10px;color:#a855f7;margin-top:2px;">${pv}/5 last review${S.prevFrom&&S.prevFrom.date?` (${esc(DB.fmtDate(S.prevFrom.date))})`:""}</div>`;
-    else h+=`<div style="font-size:10px;color:rgba(255,255,255,.45);margin-top:2px;">Click to set</div>`;
+    else h+=`<div style="font-size:10px;color:#d1d5db;margin-top:2px;">Click to set</div>`;
     return h;
   };
 
@@ -940,7 +940,7 @@ function buildSummary(){
       const cv=r.stars||0;
       const kr=S.ratings['kpi']||{};
       const kcv=kr.stars||0;
-      const kpiRow=i===3?`<tr><td><span class="sec-name">📊 Key Performance Indicators</span></td><td><div style="font-size:10px;color:rgba(255,255,255,.45);">—</div></td><td>${kcv>0?stH(kcv):'<span class="no-rating">Not rated</span>'}</td><td style="text-align:center;">—</td><td>${kr.note?'<span class="sum-note">'+esc(kr.note)+'</span>':'<span class="no-rating">No notes</span>'}</td></tr>`:'';
+      const kpiRow=i===3?`<tr><td><span class="sec-name">📊 Key Performance Indicators</span></td><td><div style="font-size:10px;color:#d1d5db;">—</div></td><td>${kcv>0?stH(kcv):'<span class="no-rating">Not rated</span>'}</td><td style="text-align:center;">—</td><td>${kr.note?'<span class="sum-note">'+esc(kr.note)+'</span>':'<span class="no-rating">No notes</span>'}</td></tr>`:'';
       return kpiRow+`<tr>
         <td><span class="sec-name">${i<4?i+1:i+2}. ${s.icon} ${s.title}</span></td>
         <td>${prevStarsHtml(i)}</td>
@@ -976,7 +976,7 @@ function buildSummary(){
       ${c.struggling?'<span style="background:var(--surface);color:var(--ink);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;">😟 '+c.struggling+' Struggling</span>':''}
       ${c.good?'<span style="background:var(--surface);color:var(--ink);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;">🙂 '+c.good+' Good</span>':''}
       ${c.great?'<span style="background:var(--surface);color:var(--ink);border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;">😁 '+c.great+' Great</span>':''}
-      ${!total?'<span style="color:rgba(255,255,255,.45);font-size:12px;">Not completed</span>':''}
+      ${!total?'<span style="color:#d1d5db;font-size:12px;">Not completed</span>':''}
     </div>
     <div class="kpi-sum-label">${k.target}</div></div>`;
   });
@@ -988,7 +988,7 @@ function buildSummary(){
         </tr></thead>
         <tbody>
           ${(()=>{
-            const cell=(v)=>{const em=v===1?'😟':v===3?'🙂':v===5?'😁':null;const bg=v===1?'var(--surface)':v===3?'var(--surface)':v===5?'var(--surface)':'transparent';const tc='var(--ink)';return '<td style="text-align:center;padding:4px 8px;border-bottom:1px solid var(--border);">'+(em?'<span style="background:'+bg+';color:'+tc+';border-radius:99px;padding:2px 10px;font-size:14px;">'+em+'</span>':'<span style="color:rgba(255,255,255,.45);">—</span>')+'</td>';};
+            const cell=(v)=>{const em=v===1?'😟':v===3?'🙂':v===5?'😁':null;const bg=v===1?'var(--surface)':v===3?'var(--surface)':v===5?'var(--surface)':'transparent';const tc='var(--ink)';return '<td style="text-align:center;padding:4px 8px;border-bottom:1px solid var(--border);">'+(em?'<span style="background:'+bg+';color:'+tc+';border-radius:99px;padding:2px 10px;font-size:14px;">'+em+'</span>':'<span style="color:#d1d5db;">—</span>')+'</td>';};
             const dashCells=KPIS.map(function(k){return cell(S.wb[k.id+'_kpi']||0);}).join('');
             let rows='';
             SECTIONS.forEach((sec,si)=>{
@@ -1032,7 +1032,7 @@ function refreshPrev(){
     const c=countEmoji(k.id);
     const total=c.struggling+c.good+c.great;
     const curr=total===0?null:c.great>=c.good&&c.great>=c.struggling?'great':c.good>=c.struggling?'good':'struggling';
-    if(oE) oE.innerHTML=prev?'<span style="font-size:13px;font-weight:600;">'+{struggling:'😟 Struggling',good:'🙂 Good',great:'😁 Great'}[prev]+'</span>':'<span style="color:rgba(255,255,255,.45);font-size:11px;">Not set</span>';
+    if(oE) oE.innerHTML=prev?'<span style="font-size:13px;font-weight:600;">'+{struggling:'😟 Struggling',good:'🙂 Good',great:'😁 Great'}[prev]+'</span>':'<span style="color:#d1d5db;font-size:11px;">Not set</span>';
     if(prev&&curr){
       const pv=domVal[prev],cv=domVal[curr];
       if(cv>pv){aE.textContent='↑';aE.className='prev-arrow up';}
@@ -1075,7 +1075,7 @@ try{restoreSignoff();}catch(e){console.warn('restoreSignoff:',e);}
 try{loadPrep();}catch(e){console.warn('loadPrep:',e);}
 try{const ce=document.getElementById('mgr-commitment');if(ce&&S.mgrCommitment)ce.value=S.mgrCommitment;}catch(e){}
 try{showSection(0);}catch(e){console.warn('showSection:',e);}
-try{if(S.ratings&&S.ratings['kpi']){const kr=S.ratings['kpi'];document.querySelectorAll('.kpi-star').forEach((st,i)=>{st.style.color=i<kr.stars?'var(--amber)':'rgba(255,255,255,.18)';});const kn=document.getElementById('kpi-rating-note');if(kn)kn.value=kr.note||'';}}catch(e){}
+try{if(S.ratings&&S.ratings['kpi']){const kr=S.ratings['kpi'];document.querySelectorAll('.kpi-star').forEach((st,i)=>{st.style.color=i<kr.stars?'var(--amber)':'#e5e7eb';});const kn=document.getElementById('kpi-rating-note');if(kn)kn.value=kr.note||'';}}catch(e){}
 try{if(S.prev){['happy','energy'].forEach(function(id){const v=S.prev[id];if(v){const btns=document.querySelectorAll('.prev-emoji-btn[data-id="'+id+'"]');btns.forEach(function(b){if(b.dataset.val===v)b.classList.add('sel-'+v);});}});}}catch(e){}
 try{if(S.qtrs){Object.entries(S.qtrs).forEach(([k,v])=>{const el=document.getElementById('qtr-'+k);if(el&&v){el.textContent=v==='pass'?'✓':'✗';el.style.background=v==='pass'?'var(--surface)':'var(--surface)';el.style.color=v==='pass'?'var(--ink)':'var(--ink)';el.style.borderColor=v==='pass'?'#6ee7b7':'#fca5a5';}});}}catch(e){}
 const REFLECTIONS=[

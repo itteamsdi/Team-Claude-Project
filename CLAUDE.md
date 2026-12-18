@@ -70,10 +70,16 @@ Project notes for future conversations (not part of the baseline above)
 - Agreed with Helen 18 Dec 2026: someone with no line manager (the CEO) has expense claims approved by the CFO
   (org_members.is_cfo, Access::canApproveExpense) and other forms saved as status 'recorded' (no approval).
   Company 1-2-1 Summary (src/Api/InsightsApi.php, action reviews.companySummary) is CEO only for now, via
-  Access::canSeeCompanySummary; others may be added later. It returns totals/averages only, never names.
+  Access::canSeeCompanySummary; others may be added later. Agreed 18 Dec 2026 (later): the CEO sees names - one row per person
+  with latest scores and a link to their 1-2-1 History - plus the totals/averages. Never individual answers or comments.
   The sign-in page already matches the Supabase design (same CSS; only the error box was made solid red).
   Still open: what "the original design" for the first screen means (the tester's screenshot never arrived).
-- Look and feel (18 Dec 2026): restyled to match the SDI Command Centre (../Command Centre/Command Centre/public/css/app.css):
-  dark glass theme, SDI red primary buttons, logo in public/images/sdi-logo.svg. Tokens at the top of public/css/app.css
-  (--navy is now a light accent for text; --navy-bg is for filled header bars); theme layer at the end of that file.
-  Keep new screens on the tokens (var(--card), var(--ink), var(--muted), var(--border)), never hard-coded white or dark text.
+- Look and feel (18 Dec 2026, replaces the dark Command Centre theme): matches Helen's design file "SDI HR Staff Handbook redesign"
+  (light theme). Navy two-row header (#0F1F3D) with logo public/images/sdi-logo.png, account links, white tabs with red underline;
+  navy page banner from HR.hero(eyebrow,title,sub,lbl,val,{actions,meta}) in public/js/hr.js (full width when first on a page);
+  white cards (radius 14, border #E1E4E9) on #F5F6F8; red pill buttons (#C8414B); Poppins (public/fonts) for headings.
+  All of it is in the "SDI HR DESIGN" layer at the end of public/css/app.css - use its tokens (var(--card), var(--ink),
+  var(--muted), var(--border), var(--surface), var(--red), var(--navy-2)) for new screens.
+- Retesting feedback 1 (18 Dec 2026) was tested on an old staging build (the server's git pull had been failing). Fixed then:
+  '+ Add as action' broke on questions with apostrophes (now data-q/data-s attributes); action table headings; CEO cannot
+  have a line manager (OrgApi::save + red warning in Manage Team); expense claims say who they are waiting for.
