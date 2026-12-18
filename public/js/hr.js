@@ -112,21 +112,23 @@ HR.hbDocLayout = function(body){
   }
   const secs=[...body.querySelectorAll(":scope > .hb-sec")];
   const rows=[];
+  const anyNum=secs.some(s=>{ const d=s.querySelector("h2")?.dataset.num; return d && d!=="•"; });
   secs.forEach((s,i)=>{
     const h=s.querySelector("h2"); h.id="hb-sec-"+i;
     const num=h.dataset.num&&h.dataset.num!=="•"?h.dataset.num:"";
     const b=s.querySelector(".hb-badge"); if(b){ b.className="num"; b.textContent=num; }
-    if(!num) s.classList.add("hbx-plain");
+    if(!num && anyNum) s.classList.add("hbx-plain");   // e.g. Welcome, when the policies are numbered
     else rows.push(`<p class="toc"><a href="#" data-target="${h.id}" onclick="event.preventDefault();HR.gotoHb(this.dataset.target)"><span class="num">${DB.esc(num)}</span>${DB.esc(h.dataset.title||h.textContent)}</a></p>`);
     if(/^key facts$/i.test((h.dataset.title||h.textContent).trim())){ s.classList.add("collapsed"); s.querySelectorAll("table").forEach(t=>t.classList.add("kf")); }
   });
+  if(!rows.length) secs.forEach(s=>{ const h=s.querySelector("h2"); rows.push(`<p class="toc"><a href="#" data-target="${h.id}" onclick="event.preventDefault();HR.gotoHb(this.dataset.target)"><span class="num"></span>${DB.esc(h.dataset.title||h.textContent)}</a></p>`); });   // no numbered sections: list them all
   if(rows.length){
     const toc=document.createElement("div"); toc.className="hbx-toc"; toc.innerHTML=`<h3 class="hbx-toc-h">Contents</h3>`+rows.join("");
     if(pre) pre.after(toc); else body.prepend(toc);
   }
   // "2.1 Sickness" -> red number + title
   body.querySelectorAll("h3,h4").forEach(h=>{
-    const m=(h.textContent||"").match(/^(\d+(?:\.\d+)+)\s+(.+)$/);
+    const m=(h.textContent||"").trim().match(/^(\d+(?:\.\d+)+)\.?\s*(\D.*)$/);   // "2.1 Title" or "2.1Title"
     if(m && h.children.length===0){ h.innerHTML=`<span class="num">${DB.esc(m[1])}</span>${DB.esc(m[2])}`; h.classList.add("hbx-nh"); }
   });
   // Leadership list ("<b>Name</b>, Role" items after "Our Leadership Team") -> org chart boxes
@@ -146,6 +148,8 @@ HR.hbDocLayout = function(body){
   secs.forEach(s=>{
     const head=s.querySelector(".hb-sec-head");
     const old=head.querySelector(".hb-chevron"); if(old) old.remove();
+    // Unnumbered sections (Welcome, with the org chart) always stay open, as in the design file; the numbered list follows it.
+    if(s.classList.contains("hbx-plain")){ s.classList.remove("collapsed"); head.onclick=null; head.classList.add("hbx-static"); return; }
     const c=document.createElement("span"); c.className="chev"; c.setAttribute("aria-hidden","true"); c.textContent="▾"; head.appendChild(c);
     head.setAttribute("role","button"); head.tabIndex=0;
     head.onclick=function(){ s.classList.toggle("collapsed"); HR.hbSync(); };
@@ -156,7 +160,7 @@ HR.hbDocLayout = function(body){
   if(!HR._hbFitBound){ HR._hbFitBound=true; window.addEventListener("resize",()=>{ clearTimeout(HR._hbFitT); HR._hbFitT=setTimeout(HR.hbFit,120); }); }
 };
 /* Keep each heading's aria-expanded in step with whether its section is open. */
-HR.hbSync = function(){ document.querySelectorAll(".hbx .hb-sec").forEach(s=>{ const h=s.querySelector(".hb-sec-head"); if(h) h.setAttribute("aria-expanded",s.classList.contains("collapsed")?"false":"true"); }); };
+HR.hbSync = function(){ document.querySelectorAll(".hbx .hb-sec:not(.hbx-plain)").forEach(s=>{ const h=s.querySelector(".hb-sec-head"); if(h) h.setAttribute("aria-expanded",s.classList.contains("collapsed")?"false":"true"); }); };
 /* Like the design file: every section heading the same size, as large as possible (22px down to 17px) while each fits on one line. */
 HR.hbFit = function(){
   const heads=[...document.querySelectorAll(".hbx .hb-sec-head")]; if(!heads.length) return;
@@ -254,7 +258,8 @@ HR.makeCollapsible = function(body){
       const head=document.createElement("div"); head.className="hb-sec-head";
       head.onclick=function(){ this.parentNode.classList.toggle("collapsed"); };
       // "2 Absence" becomes a red numbered badge + "Absence" (a red dot for "DOC Document Control").
-      const mt=(n.textContent||"").trim().match(/^(\d+|DOC)\s+(.+)$/i);
+      const ht=(n.textContent||"").trim();
+      const mt=ht.match(/^(\d+)\.?\s*([A-Za-z(].*)$/)||ht.match(/^(DOC)\s+(.+)$/i);   // "2 Absence", "2. Absence" or "2Absence"
       if(mt){
         n.dataset.num=/^\d+$/.test(mt[1])?mt[1]:"•"; n.dataset.title=mt[2]; n.textContent=mt[2];
         const bd=document.createElement("span"); bd.className="hb-badge"+(n.dataset.num==="•"?" dot":""); bd.textContent=n.dataset.num==="•"?"":n.dataset.num;
@@ -273,7 +278,7 @@ HR.makeCollapsible = function(body){
   flushPre();
   body.innerHTML=""; body.appendChild(frag);
 };
-HR.foldHb = function(collapse){ document.querySelectorAll("#handbook-body .hb-sec").forEach(s=>s.classList.toggle("collapsed",!!collapse)); HR.hbSync(); };
+HR.foldHb = function(collapse){ document.querySelectorAll("#handbook-body .hb-sec:not(.hbx-plain)").forEach(s=>s.classList.toggle("collapsed",!!collapse)); HR.hbSync(); };
 HR.foldJD = function(collapse){ document.querySelectorAll("#jd-view-body .hb-sec").forEach(s=>s.classList.toggle("collapsed",!!collapse)); };
 HR.editHandbook = function(){
   const el=document.getElementById("page-handbook");

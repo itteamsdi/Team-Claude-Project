@@ -964,6 +964,7 @@ mark.hb-hit.current{background:#F59E0B;color:#fff;}
 .sdi-body.hbx-body .hb-sec-head h2{font-family:inherit;font-size:1em;font-weight:700;line-height:1.15;color:var(--hx-navy);text-transform:none;letter-spacing:0;min-width:0;}
 .hbx .hb-sec-head .num{flex:none;min-width:2.9rem;font-size:1em;font-weight:700;line-height:1.15;}
 .hbx .hb-sec.hbx-plain .hb-sec-head .num{display:none;}
+.hbx .hb-sec-head.hbx-static{cursor:default;padding-right:0;}
 .hbx .hb-sec-head .chev{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:.8em;color:var(--hx-blue);transition:transform .15s;}
 .hbx .hb-sec.collapsed .hb-sec-head .chev{transform:translateY(-50%) rotate(-90deg);}
 .hbx .hb-sec-body{padding:0;}
