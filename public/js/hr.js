@@ -142,6 +142,29 @@ HR.hbDocLayout = function(body){
     ul.replaceWith(org);
   });
   body.querySelectorAll("table").forEach(t=>{ if(t.parentElement.classList.contains("hbx-tw")) return; const w=document.createElement("div"); w.className="hbx-tw"; t.replaceWith(w); w.appendChild(t); });
+  // Section headings behave like the design file: a button with a ▾ arrow, Enter/Space to open or close.
+  secs.forEach(s=>{
+    const head=s.querySelector(".hb-sec-head");
+    const old=head.querySelector(".hb-chevron"); if(old) old.remove();
+    const c=document.createElement("span"); c.className="chev"; c.setAttribute("aria-hidden","true"); c.textContent="▾"; head.appendChild(c);
+    head.setAttribute("role","button"); head.tabIndex=0;
+    head.onclick=function(){ s.classList.toggle("collapsed"); HR.hbSync(); };
+    head.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); head.click(); } };
+  });
+  HR.hbSync();
+  HR.hbFit();
+  if(!HR._hbFitBound){ HR._hbFitBound=true; window.addEventListener("resize",()=>{ clearTimeout(HR._hbFitT); HR._hbFitT=setTimeout(HR.hbFit,120); }); }
+};
+/* Keep each heading's aria-expanded in step with whether its section is open. */
+HR.hbSync = function(){ document.querySelectorAll(".hbx .hb-sec").forEach(s=>{ const h=s.querySelector(".hb-sec-head"); if(h) h.setAttribute("aria-expanded",s.classList.contains("collapsed")?"false":"true"); }); };
+/* Like the design file: every section heading the same size, as large as possible (22px down to 17px) while each fits on one line. */
+HR.hbFit = function(){
+  const heads=[...document.querySelectorAll(".hbx .hb-sec-head")]; if(!heads.length) return;
+  heads.forEach(h=>{ h.style.fontSize="22px"; h.classList.add("fit"); h.classList.remove("wrap"); });
+  let ratio=1;
+  heads.forEach(h=>{ const t=h.querySelector("h2"); if(!t||!t.clientWidth) return; if(t.scrollWidth>t.clientWidth) ratio=Math.min(ratio,t.clientWidth/t.scrollWidth); });
+  const size=Math.max(17,Math.floor(22*ratio*4)/4-0.25);
+  heads.forEach(h=>{ h.style.fontSize=size+"px"; const t=h.querySelector("h2"); if(t&&t.scrollWidth>t.clientWidth) h.classList.add("wrap"); });
 };
 /* Handbook search: highlights every match in the page (nothing is saved) and steps through them. */
 HR._hbHits=[]; HR._hbIdx=-1; HR._hbTimer=null;
@@ -170,7 +193,7 @@ HR.hbRunSearch = function(q){
       if(HR._hbHits.length>=500) break;
     }
   }
-  HR._hbHits.forEach(m=>{ const sec=m.closest(".hb-sec"); if(sec) sec.classList.remove("collapsed"); });
+  HR._hbHits.forEach(m=>{ const sec=m.closest(".hb-sec"); if(sec) sec.classList.remove("collapsed"); }); HR.hbSync();
   if(!HR._hbHits.length){ if(cnt) cnt.textContent="No matches"; return; }
   HR.hbStep(1);
 };
@@ -212,7 +235,7 @@ HR.buildHandbookToc = function(){
 };
 HR.gotoHb = function(id){
   const t=document.getElementById(id);
-  if(t){ const sec=t.closest(".hb-sec"); if(sec) sec.classList.remove("collapsed"); t.scrollIntoView({behavior:"smooth",block:"start"}); }
+  if(t){ const sec=t.closest(".hb-sec"); if(sec) sec.classList.remove("collapsed"); HR.hbSync(); t.scrollIntoView({behavior:"smooth",block:"start"}); }
   document.querySelectorAll("#hb-toc a").forEach(a=>a.classList.toggle("active", a.dataset.target===id));
 };
 /* Wrap each H2 + its following content into a collapsible section card (like the original). */
@@ -250,7 +273,7 @@ HR.makeCollapsible = function(body){
   flushPre();
   body.innerHTML=""; body.appendChild(frag);
 };
-HR.foldHb = function(collapse){ document.querySelectorAll("#handbook-body .hb-sec").forEach(s=>s.classList.toggle("collapsed",!!collapse)); };
+HR.foldHb = function(collapse){ document.querySelectorAll("#handbook-body .hb-sec").forEach(s=>s.classList.toggle("collapsed",!!collapse)); HR.hbSync(); };
 HR.foldJD = function(collapse){ document.querySelectorAll("#jd-view-body .hb-sec").forEach(s=>s.classList.toggle("collapsed",!!collapse)); };
 HR.editHandbook = function(){
   const el=document.getElementById("page-handbook");
