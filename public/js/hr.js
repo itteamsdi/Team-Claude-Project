@@ -86,7 +86,7 @@ HR.buildHandbook = async function(){
   const admin=!!DB.isAdmin;
   el.innerHTML=HR.hero("Service Desk Institute® · Confidential","Staff Handbook","Your guide to how we work, what we ask of you, and what you can always expect from us in return. We exist to <strong>Surprise, Delight and Inspire</strong>.","","",{
       actions: admin?`<button class="hr-btn" onclick="HR.editHandbook()">✎ Edit Handbook</button>`:"",
-      meta: [["Owner","Paul M Rodrigues (Chair & CEO)"],["Version","1.0 · 2026 Edition"],["Review Cycle","Annual: next review 2027"],["Classification","Internal"]]})
+      meta: [["Owner","Paul M Rodrigues (Chair & CEO)"],["Version","Update 1.2 · effective 4 Dec 2026"],["Review Cycle","Annual: next review 2027"],["Classification","Internal"]]})
     +`<div class="hb-layout"><nav class="hb-toc" id="hb-toc" aria-label="Contents"></nav>`
     +`<div class="hb-main"><div class="hb-tools">`
     +`<div class="hb-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>`
@@ -146,10 +146,10 @@ HR.buildHandbookToc = function(){
     const raw=(h.textContent||("Section "+(i+1))).trim();
     // makeCollapsible has already split "2 Absence" into a number (data-num) and a title.
     const m=h.dataset.num!=null?[raw,h.dataset.num,h.dataset.title||raw]:raw.match(/^(\d+|DOC)\s+(.+)$/i);
-    const num=m?(/^\d+$/.test(m[1])?m[1]:"•"):"";
+    const num=m?(/^\d+$/.test(m[1])?m[1]:"•"):"•";   // unnumbered sections (e.g. Welcome) get a dot
     const title=m?m[2]:raw;
     let grp="";
-    if(num==="1") grp=`<div class="hb-grp">Welcome</div>`;
+    if(i===0) grp=`<div class="hb-grp">Welcome</div>`;
     else if(num==="2") grp=`<div class="hb-grp">Policies A to Z</div>`;
     const badge=num==="•"?`<span class="hb-num"><span class="hb-dot"></span></span>`:`<span class="hb-num">${DB.esc(num)}</span>`;
     return grp+`<a data-target="${id}" onclick="HR.gotoHb('${id}')">${badge}<span>${DB.esc(title)}</span></a>`;
@@ -190,7 +190,7 @@ HR.makeCollapsible = function(body){
         n.dataset.num=/^\d+$/.test(mt[1])?mt[1]:"•"; n.dataset.title=mt[2]; n.textContent=mt[2];
         const bd=document.createElement("span"); bd.className="hb-badge"+(n.dataset.num==="•"?" dot":""); bd.textContent=n.dataset.num==="•"?"":n.dataset.num;
         head.appendChild(bd);
-      }
+      } else { const bd=document.createElement("span"); bd.className="hb-badge dot"; head.appendChild(bd); }   // unnumbered section: red dot
       head.appendChild(n);
       const chev=document.createElement("span"); chev.className="hb-chevron";
       chev.innerHTML='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>';
@@ -231,7 +231,8 @@ HR.loadHandbookFile = async function(input){
   }catch(e){ HR.error("Couldn't read that file: "+e.message); return; }
   const doc=new DOMParser().parseFromString(html,"text/html");
   const body=doc.body; if(!body){ HR.error("That file doesn't look like a web page."); return; }
-  body.querySelectorAll("script,style,link,meta,img,svg,object,iframe,form,input,button").forEach(n=>n.remove());
+  body.querySelectorAll("script,style,link,meta,img,svg,object,iframe,form,input,button,label,footer,[role=search],p.toc").forEach(n=>n.remove());
+  body.querySelectorAll("span.num").forEach(s=>s.append(" "));   // SDI web-page handbooks: "1Introduction" -> "1 Introduction"
   // Remove comments, Word's own tags (o:p etc.) and wrapper tags, keeping their text.
   const walker=doc.createTreeWalker(body,NodeFilter.SHOW_COMMENT); const cm=[]; while(walker.nextNode()) cm.push(walker.currentNode); cm.forEach(c=>c.remove());
   [...body.querySelectorAll("*")].reverse().forEach(n=>{
@@ -240,7 +241,8 @@ HR.loadHandbookFile = async function(input){
     [...n.attributes].forEach(a=>{ const keep=(tag==="a"&&a.name==="href")||((tag==="td"||tag==="th")&&(a.name==="colspan"||a.name==="rowspan")); if(!keep) n.removeAttribute(a.name); });
   });
   // Word "Heading 1" becomes the handbook's section heading (H2), and so on down.
-  if(body.querySelector("h1")){
+  // (A file that already uses Heading 2 for its sections, such as one saved from this app, is left as it is.)
+  if(body.querySelectorAll("h1").length > body.querySelectorAll("h2").length){
     [...body.querySelectorAll("h1,h2,h3,h4,h5")].forEach(h=>{ const lvl=Math.min(6,parseInt(h.tagName[1],10)+1); const nh=doc.createElement("h"+lvl); nh.append(...h.childNodes); h.replaceWith(nh); });
   }
   body.querySelectorAll("p").forEach(p=>{ if(!p.textContent.replace(/ /g," ").trim() && !p.querySelector("br")) p.remove(); });
