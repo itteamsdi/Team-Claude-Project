@@ -83,3 +83,7 @@ Project notes for future conversations (not part of the baseline above)
 - Retesting feedback 1 (18 Dec 2026) was tested on an old staging build (the server's git pull had been failing). Fixed then:
   '+ Add as action' broke on questions with apostrophes (now data-q/data-s attributes); action table headings; CEO cannot
   have a line manager (OrgApi::save + red warning in Manage Team); expense claims say who they are waiting for.
+- Job descriptions (18 Dec 2026) follow Helen's design file "SDI Team Job Descriptions": HR.buildJD renders a roster rail (.jd-rail,
+  grouped by department) + one sheet (.jd-sheet); HR.jdSections adds 01 Summary (facts from Manage Team, plus any 2-column facts
+  table at the top of the text) and numbers each H2 section. View first; admins/line managers press Edit (HR._jdEditing).
+  Montserrat in the design is replaced by the app's self-hosted Poppins (CSP blocks Google Fonts).

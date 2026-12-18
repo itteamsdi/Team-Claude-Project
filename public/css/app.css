@@ -843,3 +843,65 @@ mark.hb-hit.current{background:#F59E0B;color:#fff;}
   #topbar,.sidebar,.hb-toc,.hb-tools,#auth-pill{display:none !important;}
   .sdi-hero{margin:0 0 16px !important;}
 }
+
+/* ---------- Job descriptions (Dec 2026): follows Helen's design file "SDI Team Job Descriptions" ----------
+   Team roster rail on the left, one job description sheet on the right; stacks on narrow screens. */
+.jd-layout{display:grid;grid-template-columns:260px minmax(0,1fr);gap:28px;align-items:start;}
+@media (max-width:860px){.jd-layout{grid-template-columns:1fr;gap:18px;}}
+.jd-rail{display:grid;gap:12px;position:sticky;top:calc(var(--hb-search-top,128px) + 16px);max-height:calc(100vh - 170px);overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 14px;}
+@media (max-width:860px){.jd-rail{position:static;max-height:none;}}
+.jd-brand{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--red);}
+.jd-brand b{font-weight:800;}
+.jd-rail h2{margin:0;font-family:var(--font-display);font-size:15px;font-weight:700;color:var(--ink);}
+.jd-roster{list-style:none;margin:0;padding:0;display:grid;gap:4px;}
+.jd-grp{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--red);padding:10px 10px 2px;display:flex;align-items:center;gap:7px;}
+.jd-grp::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);flex:none;}
+.jd-roster button{width:100%;text-align:left;font:inherit;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:10px;padding:8px 10px;cursor:pointer;display:grid;gap:1px;transition:background .15s ease,box-shadow .15s ease;}
+.jd-roster button strong{font-size:13.5px;font-weight:700;}
+.jd-roster button span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jd-roster button:hover{background:rgba(1,36,73,.05);}
+.jd-roster button[aria-current="true"]{background:linear-gradient(135deg,#fff,#e8eef6);border-color:rgba(1,55,107,.18);box-shadow:0 1px 2px rgba(15,31,61,.08),inset 3px 0 0 var(--red);}
+.jd-roster button[aria-current="true"] strong{color:var(--navy);}
+.jd-roster button:focus-visible{outline:2px solid var(--navy);outline-offset:2px;}
+.jd-note{font-size:12.5px;color:var(--muted);margin:4px 0 0;}
+.jd-main{min-width:0;display:grid;gap:16px;}
+.jd-sheet{position:relative;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+.jd-sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#010f1c,#01376B 35%,#4c1d95 60%,var(--red) 85%,#b4441a);}
+.jd-head{background:linear-gradient(180deg,#f7f9fd 0%,#fff 100%);border-bottom:1px solid rgba(1,55,107,.07);padding:28px clamp(20px,4vw,40px) 20px;display:grid;gap:6px;}
+.jd-eyebrow{margin:0;font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--red);}
+.jd-head h1{margin:0;font-family:var(--font-display);font-weight:700;letter-spacing:-.4px;font-size:clamp(24px,3.6vw,30px);line-height:1.15;color:var(--navy);}
+.jd-holder{margin:0;}
+.jd-holder .h-name{display:block;font-size:17px;font-weight:700;color:var(--ink);}
+.jd-holder .h-label{display:block;font-size:12px;color:var(--muted);margin-top:2px;}
+.jd-body{padding:18px clamp(20px,4vw,40px) clamp(20px,4vw,36px);}
+.sdi-body.jd-doc{border:0;border-radius:0;box-shadow:none;background:none;padding:0;margin:0;max-width:none;}
+.jd-fold{display:flex;gap:8px;justify-content:flex-end;margin-bottom:6px;}
+.jd-fold .hr-btn{min-height:32px;padding:0 14px;font-size:12.5px;}
+/* Sections: open headings on the sheet (not cards), red numbered circle, round chevron button */
+.jd-doc .hb-sec{border:0;border-radius:0;box-shadow:none;background:none;margin:0;overflow:visible;border-top:1px solid rgba(1,36,73,.07);}
+.jd-doc .hb-sec:first-child{border-top:0;}
+.jd-doc .hb-sec-head,.jd-doc .hb-sec.collapsed .hb-sec-head{background:none;border:0;min-height:0;padding:16px 8px;margin:0 -8px;border-radius:10px;gap:12px;}
+.jd-doc .hb-sec-head:hover{background:rgba(1,36,73,.04);}
+.sdi-body.jd-doc .hb-sec-head h2{font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--ink);}
+.sdi-body.jd-doc{font-size:15px;line-height:1.6;color:var(--ink);}
+.jd-doc .hb-badge{width:28px;height:28px;font-size:11px;font-weight:800;background:linear-gradient(180deg,#d8434a,#a51f25);box-shadow:0 1px 2px rgba(165,31,37,.35);}
+.jd-doc .hb-chevron{width:28px;height:28px;border-radius:50%;align-items:center;justify-content:center;color:var(--navy);background:linear-gradient(180deg,#fff,#eaf0f8);box-shadow:0 1px 3px rgba(15,31,61,.15);}
+.jd-doc .hb-sec-body{padding:0 0 22px;}
+.jd-doc h3{font-size:14px;font-weight:800;color:var(--navy);margin:20px 0 6px;}
+.jd-doc ul,.jd-doc ol{padding-left:20px;}
+.jd-doc li{margin:4px 0;}
+.jd-doc table{border:1px solid var(--border);border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden;width:100%;}
+.jd-doc th{background:var(--surface);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;}
+.jd-doc th,.jd-doc td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top;}
+.jd-doc tr:last-child td{border-bottom:0;}
+/* 01 Summary facts grid */
+.jd-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:4px 0 10px;}
+.jd-facts div{background:linear-gradient(180deg,#fff,#f8faff);padding:12px 14px;display:grid;gap:2px;align-content:start;}
+.jd-facts dt{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+.jd-facts dd{margin:0;font-size:14px;}
+.jd-facts .dd-name{display:block;font-weight:700;color:var(--ink);}
+.jd-facts .dd-role{display:block;font-weight:500;font-size:12.5px;color:var(--muted);margin-top:2px;}
+.jd-intro{font-size:13.5px;color:var(--muted);}
+.jd-pending-list{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:6px 20px 14px;}
+.jd-pending-list h3{font-family:var(--font-display);font-size:15px;margin:12px 0 6px;}
+@media print{.jd-rail,.jd-fold,.jd-pending-list{display:none!important;}.jd-layout{display:block;}.jd-doc .hb-sec.collapsed .hb-sec-body{display:block;}}

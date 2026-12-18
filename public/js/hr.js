@@ -260,7 +260,7 @@ HR.saveHandbook = async function(){
 
 /* ---------- Job Description (per-person; line mgr proposes, admin approves) ---------- */
 async function showJD(){ hrShow("page-jd","jd"); await HR.buildJD(); }
-HR.pickJD = function(email){ HR._jdEmail=(email||"").toLowerCase(); HR.buildJD(); };
+HR.pickJD = function(email){ HR._jdEmail=(email||"").toLowerCase(); HR._jdEditing=null; HR.buildJD(); };
 HR.getJDTemplate = async function(){
   if(HR._jdTemplate!=null) return HR._jdTemplate;
   const [d]=await HR.call("docs.get",{key:"jd_template"});
@@ -284,61 +284,114 @@ HR.buildJD = async function(){
   const validTpl = (HR._jdEmail==="__template__" && admin);
   if(!HR._jdEmail || (!validTpl && !people.find(p=>(p.email||"").toLowerCase()===HR._jdEmail))) HR._jdEmail=(people[0].email||"").toLowerCase();
   const emp=HR._jdEmail;
-  const opts=(admin?`<option value="__template__" ${emp==="__template__"?"selected":""}>★ Master template</option>`:"")
-    +people.map(p=>{const e=(p.email||"").toLowerCase();return `<option value="${DB.esc(e)}" ${e===emp?"selected":""}>${DB.esc(p.full_name||p.email)}${e===DB.myEmail?" (you)":""}</option>`;}).join("");
-  const sel=`<select class="hr-sel" onchange="HR.pickJD(this.value)">`+opts+`</select>`;
+  // Layout follows "SDI Team Job Descriptions": banner, team roster on the left, one job description sheet on the right.
+  const hero=HR.hero("SDI® · Team roles & structure","Job Descriptions",
+    admin?"Everyone's job description. Pick a person on the left to read or edit theirs.":"Your job description"+(people.length>1?", and those of the people who report to you.":"."),"","",
+    {meta:[["Vision","To be the leading global authority for IT service and support, setting the standard for brilliant service that is human at heart and digital by design."],["Mission","To inspire and enable IT service and support teams to deliver brilliant service."]]});
+  const groups={};
+  people.forEach(p=>{ const g=p.department||"Other"; (groups[g]=groups[g]||[]).push(p); });
+  const roster=Object.keys(groups).sort((a,b)=>a==="Other"?1:b==="Other"?-1:a.localeCompare(b)).map(g=>
+    `<li class="jd-grp">${DB.esc(g)}</li>`+groups[g].sort((a,b)=>(a.full_name||a.email).localeCompare(b.full_name||b.email)).map(p=>{
+      const e=(p.email||"").toLowerCase();
+      return `<li><button type="button" data-e="${DB.esc(e)}" aria-current="${e===emp}" onclick="HR.pickJD(this.dataset.e)"><strong>${DB.esc(p.full_name||p.email)}${e===DB.myEmail?" (you)":""}</strong><span>${DB.esc(p.job_title||"Job title not set")}</span></button></li>`;
+    }).join("")).join("");
+  const rail=`<aside class="jd-rail"><div class="jd-brand"><b>SDI®</b> · Team job descriptions</div><h2>Team roles</h2>`
+    +(admin?`<ul class="jd-roster"><li><button type="button" class="jd-tpl" aria-current="${emp==="__template__"}" onclick="HR.pickJD('__template__')"><strong>★ Master template</strong><span>What every new job description starts from</span></button></li></ul>`:"")
+    +`<ul class="jd-roster">${roster}</ul><p class="jd-note">${people.length} ${people.length===1?"person":"people"}. Names, job titles and departments come from Manage Team.</p></aside>`;
+  const sheetHead=(ey,title,name,lbl)=>`<header class="jd-head"><p class="jd-eyebrow">${DB.esc(ey)}</p><h1>${DB.esc(title)}</h1>`
+    +(name?`<p class="jd-holder"><span class="h-name">${DB.esc(name)}</span><span class="h-label">${DB.esc(lbl)}</span></p>`:"")+`</header>`;
+  const page=(sheet,above)=>`${hero}<div class="jd-layout">${rail}<div class="jd-main">${above||""}<main class="jd-sheet">${sheet}</main></div></div>`;
 
   // Admin-only: edit the master template that every new job description starts from.
   if(emp==="__template__"){
-    el.innerHTML=`<div class="hr-head"><h1>Job Description</h1>${sel}</div>`
-      +`<div class="hr-note">This is the <b>master template</b> (the SDI Head of Customer Engagement job description). Every new job description starts from this. Editing here updates the template for future job descriptions — it does not change anyone's existing one.</div>`
+    el.innerHTML=page(sheetHead("Master template","Job description template","","")
+      +`<div class="jd-body"><div class="hr-note">Every new job description starts from this. Editing here updates the template for future job descriptions — it does not change anyone's existing one. Use <b>Heading 2</b> for each section; each one becomes a numbered, foldable section.</div>`
       +`<div class="hr-editor" id="jd-edit" contenteditable="true">${tpl}</div>`
-      +`<div style="margin-top:10px;"><button class="hr-btn" onclick="HR.saveJDTemplate()">Save master template</button></div>`;
+      +`<div style="margin-top:10px;"><button class="hr-btn" onclick="HR.saveJDTemplate()">Save master template</button></div></div>`);
     return;
   }
 
-  const empName=(HR.orgRow(emp)||{}).full_name||emp;
+  const empRow=HR.orgRow(emp)||{};
+  const empName=empRow.full_name||emp;
   const [jdRes]=await HR.call("jd.get",{employee_email:emp}); const jd=(jdRes&&jdRes.item)||null;
   const live=(jd&&jd.content)||"", pending=(jd&&jd.pending_content)||"";
   const iAmMgr=HR.iAmLineMgrOf(emp);
   let body="";
-  if(admin){
-    if(pending) body+=`<div class="hr-pending"><b>⏳ Proposed change awaiting your approval</b> — submitted by ${DB.esc(jd.pending_by||"")}.<div style="margin-top:8px;"><button class="hr-btn approve" onclick="HR.approveJD('${DB.esc(emp)}')">✓ Approve &amp; publish</button> <button class="hr-btn reject" onclick="HR.rejectJD('${DB.esc(emp)}')">✗ Reject</button></div><div class="sdi-doc" style="margin-top:10px;"><div class="sdi-body">${pending}</div></div></div>`;
-    body+=`<div class="hr-note">Editing <b>${DB.esc(empName)}</b>'s job description (starts from the master template). As admin, changes publish immediately.</div><div class="hr-editor" id="jd-edit" contenteditable="true">${live||tpl||""}</div><div style="margin-top:10px;"><button class="hr-btn" onclick="HR.adminSaveJD('${DB.esc(emp)}')">Save &amp; publish</button></div>`;
-  } else if(iAmMgr){
-    if(pending) body+=`<div class="hr-pending">⏳ Your proposed change is awaiting Paul's approval.</div>`;
-    body+=`<div class="hr-note">You are ${DB.esc(empName)}'s line manager. Edit below (starts from the master template) and submit for Paul's approval — it goes live only once approved.</div><div class="hr-editor" id="jd-edit" contenteditable="true">${pending||live||tpl||""}</div><div style="margin-top:10px;"><button class="hr-btn" onclick="HR.submitJD('${DB.esc(emp)}')">Submit for Paul's approval</button></div>`;
+  // Everyone first sees the formatted job description; admins and the line manager press Edit to change it.
+  const editing = (admin||iAmMgr) && HR._jdEditing===emp;
+  const cancel=`<button class="hr-btn ghost" onclick="HR._jdEditing=null;HR.buildJD()">Cancel</button>`;
+  if(admin && pending) body+=`<div class="hr-pending"><b>⏳ Proposed change awaiting your approval</b> — submitted by ${DB.esc(jd.pending_by||"")}.<div style="margin-top:8px;"><button class="hr-btn approve" onclick="HR.approveJD('${DB.esc(emp)}')">✓ Approve &amp; publish</button> <button class="hr-btn reject" onclick="HR.rejectJD('${DB.esc(emp)}')">✗ Reject</button></div><div class="sdi-doc" style="margin-top:10px;"><div class="sdi-body">${pending}</div></div></div>`;
+  else if(iAmMgr && pending) body+=`<div class="hr-pending">⏳ Your proposed change is awaiting Paul's approval.</div>`;
+  else if(pending && emp===DB.myEmail) body+=`<div class="hr-note">An update to your job description is awaiting approval.</div>`;
+  if(editing && admin){
+    body+=`<div class="hr-note">Editing <b>${DB.esc(empName)}</b>'s job description (starts from the master template). As admin, changes publish immediately. Use <b>Heading 2</b> for each section.</div><div class="hr-editor" id="jd-edit" contenteditable="true">${live||tpl||""}</div><div style="margin-top:10px;display:flex;gap:8px;"><button class="hr-btn" onclick="HR.adminSaveJD('${DB.esc(emp)}')">Save &amp; publish</button>${cancel}</div>`;
+  } else if(editing){
+    body+=`<div class="hr-note">You are ${DB.esc(empName)}'s line manager. Edit below (starts from the master template) and submit for Paul's approval — it goes live only once approved.</div><div class="hr-editor" id="jd-edit" contenteditable="true">${pending||live||tpl||""}</div><div style="margin-top:10px;display:flex;gap:8px;"><button class="hr-btn" onclick="HR.submitJD('${DB.esc(emp)}')">Submit for Paul's approval</button>${cancel}</div>`;
   } else {
     const showContent = live || tpl;
     const placeholder = !live && !!tpl;
+    const editBtn=(admin||iAmMgr)?`<button type="button" class="hr-btn" data-e="${DB.esc(emp)}" onclick="HR._jdEditing=this.dataset.e;HR.buildJD()">✎ ${admin?"Edit":"Propose a change"}</button>`:"";
     body+= showContent
-      ? `<div class="sdi-doc">${HR.hero("Service Desk Institute® · Job Description",empName,placeholder?"Placeholder — based on the master template until a specific version is saved.":"","Post-holder",empName)}`
-        +HR.docCtrl()
-        +`<div style="display:flex;gap:8px;margin-bottom:12px;"><button class="hr-btn ghost" onclick="HR.foldJD(false)">⊕ Expand all</button><button class="hr-btn ghost" onclick="HR.foldJD(true)">⊖ Collapse all</button></div>`
-        +`<div class="sdi-body" id="jd-view-body">${showContent}</div></div>`
-      : `<div class="hr-note">No job description on file yet.</div>`;
-    if(pending && emp===DB.myEmail) body+=`<div class="hr-note">An update to your job description is awaiting approval.</div>`;
+      ? (placeholder?`<div class="hr-note">Placeholder — based on the master template until a job description is saved for ${DB.esc(empName)}.</div>`:"")
+        +`<div class="jd-fold">${editBtn}<span style="flex:1"></span><button type="button" class="hr-btn ghost" onclick="HR.foldJD(true)">⊖ Collapse all</button><button type="button" class="hr-btn ghost" onclick="HR.foldJD(false)">⊕ Expand all</button></div>`
+        +`<div class="sdi-body jd-doc" id="jd-view-body">${showContent}</div>`
+      : `<div class="hr-note">No job description on file yet.</div>`+(editBtn?`<div class="jd-fold">${editBtn}</div>`:"");
   }
-  el.innerHTML=`<div class="hr-head"><h1>Job Description</h1>${sel}</div>`+body;
-  const jvb=document.getElementById("jd-view-body"); if(jvb) HR.makeCollapsible(jvb);
+  el.innerHTML=page(sheetHead("Job description",empRow.job_title||"Job description",empName,emp===DB.myEmail?"Current role holder (you)":"Current role holder")+`<div class="jd-body">${body}</div>`);
+  const jvb=document.getElementById("jd-view-body"); if(jvb){ HR.makeCollapsible(jvb); HR.jdSections(jvb,empRow,!live); }
   if(admin) HR.renderJDPending(el);
+};
+/* Turn the collapsible job description into the design's numbered sheet:
+   01 Summary (facts from Manage Team plus any two-column facts table at the top), then 02, 03 ... for each section. */
+HR.jdSections = function(body,row,placeholder){
+  const pre=body.querySelector(".hb-pre");
+  const facts=[];
+  const add=(k,v,sub)=>{ if(v && !facts.find(f=>f[0].toLowerCase()===k.toLowerCase())) facts.push([k,v,sub||""]); };
+  const mgr=HR.orgRow(row.manager_email||"");
+  if(mgr) add("Reports to",mgr.full_name||mgr.email,mgr.job_title);
+  add("Department",row.department);
+  const reports=(DB.org||[]).filter(m=>(m.manager_email||"").toLowerCase()===(row.email||"").toLowerCase()).map(m=>m.full_name||m.email);
+  if(reports.length) add("Direct reports",reports.join(", "));
+  const extra=[];
+  if(pre){
+    pre.querySelectorAll("h1").forEach(h=>h.remove());   // the sheet header already shows the title
+    const tbl=pre.querySelector("table");
+    // A placeholder copied from the master template would show the template person's details, so skip them.
+    if(placeholder){ if(tbl) tbl.remove(); pre.innerHTML=""; }
+    else if(tbl && [...tbl.rows].every(r=>r.cells.length===2)){
+      [...tbl.rows].forEach(r=>{ const k=r.cells[0].textContent.trim(), v=r.cells[1].textContent.trim();
+        if(!/^(job title|post-?holder)$/i.test(k)) add(k,v); });   // Manage Team values come first and win
+      tbl.remove();
+    }
+    if(pre.textContent.trim()) extra.push(pre);
+  }
+  const sec=document.createElement("div"); sec.className="hb-sec";
+  sec.innerHTML=`<div class="hb-sec-head" onclick="this.parentNode.classList.toggle('collapsed')"><span class="hb-badge"></span><h2>Summary</h2><span class="hb-chevron"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></span></div>`
+    +`<div class="hb-sec-body">${facts.length?`<dl class="jd-facts">${facts.map(f=>`<div><dt>${DB.esc(f[0])}</dt><dd><span class="dd-name">${DB.esc(f[1])}</span>${f[2]?`<span class="dd-role">${DB.esc(f[2])}</span>`:""}</dd></div>`).join("")}</dl>`:""}</div>`;
+  extra.forEach(p=>{ p.className="jd-intro"; sec.lastChild.appendChild(p); });
+  if(!facts.length && !extra.length) { /* nothing to summarise */ } else body.insertBefore(sec,body.firstChild);
+  [...body.querySelectorAll(":scope > .hb-sec")].forEach((s,i)=>{
+    let b=s.querySelector(".hb-badge");
+    if(!b){ b=document.createElement("span"); b.className="hb-badge"; s.querySelector(".hb-sec-head").prepend(b); }
+    b.classList.remove("dot"); b.textContent=String(i+1).padStart(2,"0");
+  });
 };
 HR.renderJDPending = async function(el){
   try{ const [pr]=await HR.call("jd.pending"); const data=(pr&&pr.items)||[];
-    if(data&&data.length){ const box=document.createElement("div"); box.innerHTML=`<h3 style="margin-top:22px;">Pending approvals (${data.length})</h3>`+data.map(d=>`<div class="hr-list-item"><div>${DB.esc(d.employee_email)} — proposed by ${DB.esc(d.pending_by||"")}</div><button class="hr-btn ghost" onclick="HR.pickJD('${DB.esc(d.employee_email)}')">Review</button></div>`).join(""); el.appendChild(box); }
+    if(data&&data.length){ const box=document.createElement("div"); box.className="jd-pending-list"; box.innerHTML=`<h3>Job descriptions awaiting your approval (${data.length})</h3>`+data.map(d=>{ const r=HR.orgRow(d.employee_email); return `<div class="hr-list-item"><div><b>${DB.esc(r?(r.full_name||r.email):d.employee_email)}</b> — proposed by ${DB.esc(d.pending_by||"")}</div><button class="hr-btn ghost" data-e="${DB.esc(d.employee_email)}" onclick="HR.pickJD(this.dataset.e)">Review</button></div>`; }).join(""); const main=el.querySelector(".jd-main"); if(main) main.prepend(box); else el.appendChild(box); }
   }catch(e){}
 };
 HR.submitJD = async function(emp){
   const html=HR.strip(document.getElementById("jd-edit").innerHTML);
   const [,error]=await HR.call("jd.submit",{employee_email:emp,content:html});
   if(error){ HR.error("Submit failed: "+error.message); return; }
-  if(typeof toast==="function") toast("Submitted for Paul's approval"); HR.buildJD();
+  if(typeof toast==="function") toast("Submitted for Paul's approval"); HR._jdEditing=null; HR.buildJD();
 };
 HR.adminSaveJD = async function(emp){
   const html=HR.strip(document.getElementById("jd-edit").innerHTML);
   const [,error]=await HR.call("jd.publish",{employee_email:emp,content:html});
   if(error){ HR.error("Save failed: "+error.message); return; }
-  if(typeof toast==="function") toast("Published"); HR.buildJD();
+  if(typeof toast==="function") toast("Published"); HR._jdEditing=null; HR.buildJD();
 };
 HR.approveJD = async function(emp){
   const [res,error]=await HR.call("jd.approve",{employee_email:emp});
