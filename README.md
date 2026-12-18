@@ -2,13 +2,14 @@
 
 An internal HR web app for SDI staff, in plain PHP 8.3 with a MariaDB 10.6 database.
 
-- **Staff Handbook**: company policies with a contents sidebar. Admins edit it.
+- **Staff Handbook**: company policies with a contents sidebar and a search box that highlights every match. Admins edit it in the page, or replace it with a new version from Word: save the Word document as **Web Page, Filtered (*.htm)**, with **Heading 1** on each policy title, and load it with **Edit handbook → Load Word web page**. It is checked in the editor before publishing, and pictures are not carried over.
 - **Job Description**: one per person. The line manager proposes changes; an admin approves them before they go live.
-- **Routed forms**: Self-Certification, Expense Claim (mileage at 35p per mile, with receipts attached), Flexible Working Request and Home Working DSE Self-Assessment. The employee submits; their line manager authorises, decides or reviews. Expense claims then go to the finance team, who authorise payment and mark them paid. Each form has a history list, so past requests and decisions can be looked up later.
+- **Routed forms**: Self-Certification, Expense Claim (mileage at 35p per mile, with receipts attached), Flexible Working Request and Home Working DSE Self-Assessment. The employee submits; their line manager authorises, decides or reviews. Expense claims then go to the finance team, who authorise payment and mark them paid. For someone with no line manager (for example the CEO), expense claims are approved by the CFO instead, and their other forms are saved as **Recorded**, with no approval step. Each form has a history list, so past requests and decisions can be looked up later.
 - **Cost centres**: the finance team keeps the list offered on expense claims (Expense Claim → Manage cost centres).
-- **1-2-1 Review**: the employee and line manager fill in a structured review together. Both sign it off, which locks it.
+- **1-2-1 Review**: the employee and line manager fill in a structured review together. Both sign it off, which locks it. The summary's "Last review" column (section stars, and the Happiness and Energy moods) is filled in automatically from the employee's latest signed-off review, and can still be changed by hand.
 - **1-2-1 History** and **Follow-Up to 1-2-1**: signed-off reviews, and the actions agreed in the open review.
-- **Manage Team** (admins): add people with their job title and department, set who they report to, mark the finance team and the CEO, give admin rights and issue one-time passwords.
+- **Company 1-2-1 Summary** (CEO only): totals and averages across every signed-off 1-2-1. It shows ratings by section, wellbeing and mood, a breakdown by department and a trend by quarter. It never shows names or individual answers.
+- **Manage Team** (admins): add people with their job title and department, set who they report to, mark the finance team, the CEO and the CFO, give admin rights and issue one-time passwords.
 
 This replaces the earlier Supabase + Netlify demo, which has been retired. The screens are the same; the review sidebar's "Export & share" button has been dropped. Sign-in, storage and all permission checks now happen on SDI's own server.
 
@@ -224,19 +225,21 @@ These rules are checked on the server for every request (`src/Access.php` and `s
 | The employee | View own, sign as employee | Submit and view own | View own live version | Read | – |
 | Direct line manager | View, edit, start (direct reports only), sign as manager | View, approve or authorise, decide | Propose changes | Read | – |
 | Everyone further up the reporting line, up to the CEO | View only | View only | View live version only | Read | – |
-| CEO (ticked in Manage Team) | View everyone's, as top of the chain | View everyone's; manage cost centres | View | Read | – |
+| CEO (ticked in Manage Team) | View everyone's, as top of the chain; the Company 1-2-1 Summary | View everyone's; manage cost centres | View | Read | – |
+| CFO (ticked in Manage Team) | As their own position in the org chart | As their own position, plus: approve (first step) the expense claims of anyone with no line manager | As own position | Read | – |
 | Finance team (ticked in Manage Team) | As their own position in the org chart | As their own position, plus all expense claims: authorise payment of approved claims, mark them paid; manage cost centres | As own position | Read | – |
 | Admin | As their own position in the org chart; can reopen a signed-off review they can see | As their own position in the org chart | Approve, master template | Edit | Manage |
 
 **Admin rights do not give access to anyone's reviews or forms** (agreed after initial testing, 28 Oct 2026). Admin means Manage Team, the Staff Handbook and job description approval. Reviews and forms follow the chain of command; finance joins in for expense claims only.
 
-**Expense claim steps:** the employee submits (with a Yes/No receipt answer and a file for each line marked Yes) → the line manager reviews the full claim and approves or rejects → anyone in the finance team authorises payment or rejects → finance marks it paid with the payment date. A reason is required to reject. Every step is recorded with who did it and when (the claim's audit trail).
+**Expense claim steps:** the employee submits (with a Yes/No receipt answer and a file for each line marked Yes) → the line manager (or the CFO, if the employee has no line manager) reviews the full claim and approves or rejects → anyone in the finance team authorises payment or rejects → finance marks it paid with the payment date. A reason is required to reject. Every step is recorded with who did it and when (the claim's audit trail).
 
 More rules:
 
 - A review can be edited only while nobody has signed it. Once both the employee and line manager have signed, it is **Complete** and locked. Only an admin who can see the review (someone in the employee's chain of command) can reopen it, which clears both signatures.
 - A review can be deleted by the person who created it, unless it is Complete.
 - The line manager who signs a review is the employee's **current** line manager in the org chart. If someone changes manager, their open reviews move to the new manager.
+- Someone with no line manager in Manage Team (for example the CEO): their self-certification, flexible working and DSE forms are saved as **Recorded**. Nobody needs to approve them, and they stay in the history. Their expense claims go to the CFO for the first step. If no one is ticked as CFO, those claims wait until someone is.
 - Nobody can authorise, decide or pay their own form, admins and finance included. Every decision (self-certification, each expense step, flexible working and DSE) is final once saved and stays in the history.
 - A line manager's proposed job description change is visible only to that manager and to admins until it is approved.
 - People can only sign in while they are in the org chart. Removing someone signs them out at once and keeps their past records.
@@ -260,5 +263,5 @@ More rules:
 2. Sign in as the manager in a private window, create a 1-2-1 review for the employee and type in a few answers.
 3. Sign in as the employee in another browser. Check you can see the review, then sign it off. Then sign off as the manager. The review moves to **1-2-1 History** and can no longer be edited.
 4. In Manage Team, tick **Finance team** for one person and **CEO** for another, and fill in job titles and departments.
-5. As the employee, submit an expense claim with a train fare (receipt attached) and a mileage line. As the manager, open it with **Review**, check the receipt opens, and approve it. As the finance person, authorise payment and mark it paid. As the CEO, check it appears in **Expense history** as Paid.
+5. As the employee, submit an expense claim with a train fare (receipt attached) and a mileage line (type the miles; the line becomes Mileage at 35p per mile). As the manager, open it with **Review**, check the receipt opens, and approve it. As the finance person, authorise payment and mark it paid. As the CEO, check it appears in **Expense history** as Paid.
 6. As the manager, propose a change to the employee's job description. As the admin, approve it.

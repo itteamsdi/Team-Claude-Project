@@ -11,6 +11,7 @@ require dirname(__DIR__) . '/src/bootstrap.php';
 
 use SdiHr\Api\CostCentresApi;
 use SdiHr\Api\DocsApi;
+use SdiHr\Api\InsightsApi;
 use SdiHr\Api\JobDescriptionsApi;
 use SdiHr\Api\OrgApi;
 use SdiHr\Api\ReviewsApi;
@@ -62,6 +63,7 @@ $routes = [
     'reviews.sign' => [ReviewsApi::class, 'sign'],
     'reviews.unsign' => [ReviewsApi::class, 'unsign'],
     'reviews.reopen' => [ReviewsApi::class, 'reopen'],
+    'reviews.companySummary' => [InsightsApi::class, 'companySummary'],
 
     'docs.get' => [DocsApi::class, 'get'],
     'docs.save' => [DocsApi::class, 'save'],

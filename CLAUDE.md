@@ -64,3 +64,12 @@ Project notes for future conversations (not part of the baseline above)
   receipts are uploaded through public/upload.php into STORAGE_DIR/uploads (src/Files.php) and served by public/file.php;
   cost centres live in the cost_centres table (finance manages them). Expense and flexible working history is visible to the
   whole reporting line above the employee, finance and the CEO (Access::canViewSubmission). All form decisions are final.
+- UAT round 2 (18 Dec 2026): handbook search + "Load Word web page" (parsed in the browser; .docx would need the zip
+  extension, not approved); expense Miles box always typeable (sets category to Mileage); review "Last review" column
+  auto-filled from the latest signed-off review (DB.prevFromHistory in data.js); rating emojis are 😟 / 🙂 / 😁.
+- Agreed with Helen 18 Dec 2026: someone with no line manager (the CEO) has expense claims approved by the CFO
+  (org_members.is_cfo, Access::canApproveExpense) and other forms saved as status 'recorded' (no approval).
+  Company 1-2-1 Summary (src/Api/InsightsApi.php, action reviews.companySummary) is CEO only for now, via
+  Access::canSeeCompanySummary; others may be added later. It returns totals/averages only, never names.
+  The sign-in page already matches the Supabase design (same CSS; only the error box was made solid red).
+  Still open: what "the original design" for the first screen means (the tester's screenshot never arrived).

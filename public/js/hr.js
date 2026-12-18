@@ -63,6 +63,7 @@ function showTab(tab){
     else if(tab==="dse") showDse();
     else if(tab==="followup") showFollowup();
     else if(tab==="history") showHistory();
+    else if(tab==="insights") showInsights();
   }
   try{ window.scrollTo(0,0); }catch(e){}
 }
@@ -81,9 +82,49 @@ HR.buildHandbook = async function(){
     +`<div class="sdi-doc">`
     +HR.hero("Service Desk Institute® · Confidential","Staff Handbook","Your guide to how we work — reviewed annually. We exist to <strong>Surprise, Delight and Inspire</strong>.","Edition","2026")
     +HR.docCtrl()
+    +`<div class="hb-search"><span class="hb-search-ico">🔍</span><input id="hb-q" type="search" placeholder="Search the handbook (e.g. holiday, sickness, expenses)…" autocomplete="off" oninput="HR.hbSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();HR.hbStep(event.shiftKey?-1:1);}"><span id="hb-count" class="hb-count"></span><button class="hr-btn ghost" title="Previous match" onclick="HR.hbStep(-1)">↑</button><button class="hr-btn ghost" title="Next match" onclick="HR.hbStep(1)">↓</button></div>`
     +`<div class="sdi-body" id="handbook-body">${content}</div></div></div>`;
   HR.makeCollapsible();
   HR.buildHandbookToc();
+};
+/* Handbook search: highlights every match in the page (nothing is saved) and steps through them. */
+HR._hbHits=[]; HR._hbIdx=-1; HR._hbTimer=null;
+HR.hbSearch = function(q){ clearTimeout(HR._hbTimer); HR._hbTimer=setTimeout(()=>HR.hbRunSearch(q),220); };
+HR.hbClearHits = function(body){
+  body.querySelectorAll("mark.hb-hit").forEach(m=>{ const p=m.parentNode; p.replaceChild(document.createTextNode(m.textContent),m); p.normalize(); });
+  HR._hbHits=[]; HR._hbIdx=-1;
+};
+HR.hbRunSearch = function(q){
+  const body=document.getElementById("handbook-body"), cnt=document.getElementById("hb-count"); if(!body) return;
+  const tb=document.getElementById("topbar"); document.documentElement.style.setProperty("--hb-search-top",((tb?tb.offsetHeight:0)+8)+"px");   // sit just under the menu bar, however many lines it wraps to
+  HR.hbClearHits(body);
+  q=(q||"").trim();
+  if(q.length<2){ if(cnt) cnt.textContent=""; return; }
+  const needle=q.toLowerCase(), nodes=[];
+  const walker=document.createTreeWalker(body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.toLowerCase().includes(needle)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  for(const node of nodes){
+    if(HR._hbHits.length>=500) break;
+    let n=node;
+    for(;;){
+      const i=n.nodeValue.toLowerCase().indexOf(needle); if(i<0) break;
+      const hit=n.splitText(i); n=hit.splitText(needle.length);
+      const m=document.createElement("mark"); m.className="hb-hit"; m.textContent=hit.nodeValue;
+      hit.parentNode.replaceChild(m,hit); HR._hbHits.push(m);
+      if(HR._hbHits.length>=500) break;
+    }
+  }
+  HR._hbHits.forEach(m=>{ const sec=m.closest(".hb-sec"); if(sec) sec.classList.remove("collapsed"); });
+  if(!HR._hbHits.length){ if(cnt) cnt.textContent="No matches"; return; }
+  HR.hbStep(1);
+};
+HR.hbStep = function(dir){
+  const hits=HR._hbHits, cnt=document.getElementById("hb-count"); if(!hits.length) return;
+  if(HR._hbIdx>=0 && hits[HR._hbIdx]) hits[HR._hbIdx].classList.remove("current");
+  HR._hbIdx=(HR._hbIdx+dir+hits.length)%hits.length;
+  const m=hits[HR._hbIdx]; m.classList.add("current");
+  try{ m.scrollIntoView({behavior:"smooth",block:"center"}); }catch(e){}
+  if(cnt) cnt.textContent=(HR._hbIdx+1)+" of "+hits.length+(hits.length>=500?"+":"");
 };
 HR.buildHandbookToc = function(){
   const body=document.getElementById("handbook-body"), toc=document.getElementById("hb-toc");
@@ -148,7 +189,48 @@ HR.foldHb = function(collapse){ document.querySelectorAll("#handbook-body .hb-se
 HR.foldJD = function(collapse){ document.querySelectorAll("#jd-view-body .hb-sec").forEach(s=>s.classList.toggle("collapsed",!!collapse)); };
 HR.editHandbook = function(){
   const el=document.getElementById("page-handbook");
-  el.innerHTML=`<div class="hr-head"><h1>Edit Staff Handbook</h1><div><button class="hr-btn ghost" onclick="showHandbook()">Cancel</button> <button class="hr-btn" onclick="HR.saveHandbook()">Save &amp; publish to all</button></div></div><div class="hr-note">Editing the company-wide handbook. Saving publishes it to everyone immediately.</div><div class="hr-editor" id="handbook-edit" contenteditable="true">${HR._handbook||""}</div>`;
+  el.innerHTML=`<div class="hr-head"><h1>Edit Staff Handbook</h1><div><button class="hr-btn ghost" onclick="showHandbook()">Cancel</button> <button class="hr-btn" onclick="HR.saveHandbook()">Save &amp; publish to all</button></div></div>`
+    +`<div class="hr-note">Editing the company-wide handbook. Saving publishes it to everyone immediately.</div>`
+    +`<div class="hb-upload"><div><b>Replace it with a new version from Word</b><div class="hr-note" style="margin:3px 0 0;">In Word, use <b>Heading 1</b> for each policy title. Then choose <b>File → Save As</b>, and pick <b>Web Page, Filtered (*.htm)</b> as the file type. Load that file here, check how it looks below, then press <b>Save &amp; publish to all</b>. Nothing changes for staff until you publish. Pictures are not carried over.</div></div>`
+    +`<label class="hr-btn ghost hb-upload-btn">📄 Load Word web page…<input type="file" accept=".htm,.html,text/html" style="display:none;" onchange="HR.loadHandbookFile(this)"></label></div>`
+    +`<div id="hb-load-msg"></div>`
+    +`<div class="hr-editor" id="handbook-edit" contenteditable="true">${HR._handbook||""}</div>`;
+};
+/* Read a Word "Web Page, Filtered" file in the browser and keep only plain structure.
+   The server cleans it again on save (src/HtmlSanitizer.php). */
+HR.loadHandbookFile = async function(input){
+  const f=input.files&&input.files[0]; input.value=""; if(!f) return;
+  const msg=document.getElementById("hb-load-msg");
+  if(!/\.html?$/i.test(f.name)){ HR.error("Please choose the .htm file Word saved (File → Save As → Web Page, Filtered)."); return; }
+  if(f.size>20*1024*1024){ HR.error("That file is too large (over 20 MB)."); return; }
+  let html;
+  try{
+    const buf=await f.arrayBuffer();
+    const head=new TextDecoder("latin1").decode(buf.slice(0,4096));
+    const cs=((head.match(/charset\s*=\s*["']?([\w-]+)/i)||[])[1]||"utf-8").toLowerCase();
+    try{ html=new TextDecoder(cs).decode(buf); }catch(e){ html=new TextDecoder("utf-8").decode(buf); }
+  }catch(e){ HR.error("Couldn't read that file: "+e.message); return; }
+  const doc=new DOMParser().parseFromString(html,"text/html");
+  const body=doc.body; if(!body){ HR.error("That file doesn't look like a web page."); return; }
+  body.querySelectorAll("script,style,link,meta,img,svg,object,iframe,form,input,button").forEach(n=>n.remove());
+  // Remove comments, Word's own tags (o:p etc.) and wrapper tags, keeping their text.
+  const walker=doc.createTreeWalker(body,NodeFilter.SHOW_COMMENT); const cm=[]; while(walker.nextNode()) cm.push(walker.currentNode); cm.forEach(c=>c.remove());
+  [...body.querySelectorAll("*")].reverse().forEach(n=>{
+    const tag=n.tagName.toLowerCase();
+    if(tag.includes(":")||["span","font","div","section","article","center"].includes(tag)){ n.replaceWith(...n.childNodes); return; }
+    [...n.attributes].forEach(a=>{ const keep=(tag==="a"&&a.name==="href")||((tag==="td"||tag==="th")&&(a.name==="colspan"||a.name==="rowspan")); if(!keep) n.removeAttribute(a.name); });
+  });
+  // Word "Heading 1" becomes the handbook's section heading (H2), and so on down.
+  if(body.querySelector("h1")){
+    [...body.querySelectorAll("h1,h2,h3,h4,h5")].forEach(h=>{ const lvl=Math.min(6,parseInt(h.tagName[1],10)+1); const nh=doc.createElement("h"+lvl); nh.append(...h.childNodes); h.replaceWith(nh); });
+  }
+  body.querySelectorAll("p").forEach(p=>{ if(!p.textContent.replace(/ /g," ").trim() && !p.querySelector("br")) p.remove(); });
+  const clean=body.innerHTML.trim();
+  const sections=body.querySelectorAll("h2").length;
+  if(!clean){ HR.error("No text was found in that file."); return; }
+  if(new Blob([clean]).size>1000000){ HR.error("The handbook text is over 1 MB after tidying, which is more than the app can store. Try removing very large tables, or split it."); return; }
+  document.getElementById("handbook-edit").innerHTML=clean;
+  if(msg) msg.innerHTML=`<div class="hr-pending">📄 Loaded <b>${DB.esc(f.name)}</b>: ${sections} section${sections===1?"":"s"} found. Check it below, make any changes, then press <b>Save &amp; publish to all</b>. ${sections?"":"<br>⚠ No section headings were found, so the contents sidebar will be empty. In Word, apply <b>Heading 1</b> to each policy title and save again."}</div>`;
 };
 HR.saveHandbook = async function(){
   const html=HR.strip(document.getElementById("handbook-edit").innerHTML);
@@ -276,6 +358,51 @@ HR.buildFollowup = function(){
     +`<div class="doc-card">${rows}</div></div>`;
 };
 /* ---------- 1-2-1 History (signed-off, locked reviews) ---------- */
+/* ---------- Company 1-2-1 Summary (CEO): totals and averages across all signed-off reviews ---------- */
+async function showInsights(){ hrShow("page-insights","insights"); await HR.buildInsights(); }
+HR.buildInsights = async function(){
+  const el=document.getElementById("page-insights"); if(!el) return; if(HR.needCloud(el)) return;
+  el.innerHTML=`<div class="doc-card">Loading…</div>`;
+  const [d,err]=await HR.call("reviews.companySummary");
+  const head=HR.hero("Service Desk Institute® · Confidential · CEO","Company 1-2-1 Summary","How the company is doing, from every signed-off 1-2-1. Totals and averages only — open <b>1-2-1 History</b> to see individual reviews.","Signed-off reviews",d?String(d.reviews_total):"—");
+  if(err){ el.innerHTML=`<div class="sdi-doc">${head}<div class="hr-errbox show">${DB.esc(err.message)}</div></div>`; return; }
+  if(!d.reviews_total){ el.innerHTML=`<div class="sdi-doc">${head}<div class="hr-note" style="margin-top:12px;">No 1-2-1s have been signed off yet. Figures appear here as soon as the first review is signed off by both the employee and their line manager.</div></div>`; return; }
+  const L=d.latest||{};
+  const f1=v=>v==null?"—":(+v).toFixed(1);
+  const stars=v=>{ if(v==null) return "—"; const t=getTrendLight(v); return `${t?t.light+" ":""}<b>${f1(v)}/5</b>${t?` <span class="hr-note" style="display:inline;">${DB.esc(t.label)}</span>`:""}`; };
+  const wb=v=>{ if(v==null) return "—"; const b=getWellbeingBand(v); return `${b.light} <b>${(+v).toFixed(2)}</b> <span class="hr-note" style="display:inline;">${DB.esc(b.label.split(" — ")[0])}</span>`; };
+  const bar=(v,max,col)=>v==null?"":`<span class="ins-bar"><span style="width:${Math.max(3,Math.round(v/max*100))}%;background:${col||"var(--navy)"};"></span></span>`;
+  // Sections, in the order they appear in the review (KPIs after section 4).
+  const order=[]; SECTIONS.forEach((s,i)=>{ order.push({k:String(i),name:(i<4?i+1:i+2)+". "+s.icon+" "+s.title}); if(i===3) order.push({k:"kpi",name:"5. 📊 Key Performance Indicators"}); });
+  const secs=L.sections||{};
+  const secRows=order.filter(o=>secs[o.k]).map(o=>{ const s=secs[o.k]; const col=s.avg<2?"#dc2626":s.avg<3?"#d97706":"#16a34a";
+    return `<tr><td>${DB.esc(o.name)}</td><td style="width:42%;">${bar(s.avg,5,col)}</td><td style="white-space:nowrap;"><b>${f1(s.avg)}</b>/5</td><td class="hr-note">${s.n} ${s.n===1?"person":"people"}</td></tr>`; }).join("");
+  const weakest=order.filter(o=>secs[o.k]).sort((a,b)=>secs[a.k].avg-secs[b.k].avg)[0];
+  const bands=L.wellbeing_bands||{low:0,moderate:0,good:0}, bandTotal=bands.low+bands.moderate+bands.good;
+  const moodRow=(id,label)=>{ const m=(L.moods||{})[id]||{}, tot=(m.struggling||0)+(m.good||0)+(m.great||0);
+    return `<tr><td>${label}</td><td>😟 ${m.struggling||0}</td><td>🙂 ${m.good||0}</td><td>😁 ${m.great||0}</td><td class="hr-note">${tot} ${tot===1?"person":"people"}</td></tr>`; };
+  const deptRows=(d.by_department||[]).map(x=>`<tr><td><b>${DB.esc(x.department)}</b></td><td>${x.people}</td><td>${stars(x.overall)}</td><td>${wb(x.wellbeing)}</td><td class="hr-note">${x.wellbeing_bands&&x.wellbeing_bands.low?`⚠ ${x.wellbeing_bands.low} low`:""}</td></tr>`).join("");
+  let prev=null;
+  const qRows=(d.by_quarter||[]).map(x=>{ let chg="—"; if(x.overall!=null&&prev!=null){ const c=+(x.overall-prev).toFixed(1); chg=c>0?`<span style="color:#15803d;font-weight:700;">▲ ${c}</span>`:c<0?`<span style="color:#dc2626;font-weight:700;">▼ ${Math.abs(c)}</span>`:`<span class="hr-note" style="display:inline;">＝</span>`; } if(x.overall!=null) prev=x.overall;
+    return `<tr><td><b>${DB.esc(x.quarter)}</b></td><td>${x.reviews}</td><td>${stars(x.overall)}</td><td>${chg}</td><td>${wb(x.wellbeing)}</td></tr>`; }).reverse().join("");
+  const cov=d.team_size?Math.round(d.people_current/d.team_size*100):0;
+  el.innerHTML=`<div class="sdi-doc">${head}
+    <div class="hist-stats ins-stats">
+      <div class="hist-stat"><div class="lbl">Overall rating now</div><div class="val">${f1(L.overall)}<span class="ins-of">/5</span></div><div class="hr-note">Average of each person's latest review</div></div>
+      <div class="hist-stat"><div class="lbl">Wellbeing index now</div><div class="val">${L.wellbeing==null?"—":(+L.wellbeing).toFixed(2)}<span class="ins-of">/3</span></div><div class="hr-note">${L.wellbeing==null?"":DB.esc(getWellbeingBand(L.wellbeing).label)}</div></div>
+      <div class="hist-stat"><div class="lbl">People reviewed</div><div class="val">${d.people_reviewed}<span class="ins-of"> of ${d.team_size}</span></div><div class="hr-note">${d.people_current} (${cov}%) in the last ${d.current_months} months</div></div>
+    </div>
+    ${weakest?`<div class="hr-pending">🔎 Lowest-scoring area right now: <b>${DB.esc(weakest.name)}</b> — ${f1(secs[weakest.k].avg)}/5 on average.${bands.low?` ${bands.low} ${bands.low===1?"person has":"people have"} a <b>low</b> wellbeing index in their latest review.`:""}</div>`:""}
+    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">1</span> Ratings by section — latest review for each person</div><div class="sfs-body"><table class="hist-tbl ins-tbl"><tbody>${secRows||`<tr><td class="hr-note">No section ratings yet.</td></tr>`}</tbody></table></div></div>
+    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">2</span> Wellbeing and mood — latest review for each person</div><div class="sfs-body">
+      <div class="ins-bands">${[["good","🟢 Good",bands.good,"#16a34a"],["moderate","🟡 Moderate",bands.moderate,"#d97706"],["low","🔴 Low",bands.low,"#dc2626"]].map(b=>`<div class="ins-band"><div class="lbl">${b[1]}</div><div class="val">${b[2]}</div>${bar(bandTotal?b[2]:null,bandTotal||1,b[3])}</div>`).join("")}</div>
+      <table class="hist-tbl ins-tbl" style="margin-top:12px;"><thead><tr><th>Indicator</th><th>Struggling</th><th>Good</th><th>Great</th><th></th></tr></thead><tbody>${moodRow("happy","😁 Happiness")}${moodRow("energy","⚡ Energy")}</tbody></table>
+      <div class="hr-note">Each person counts once, by the mood they picked most often across their latest review.</div></div></div>
+    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">3</span> By department — latest review for each person</div><div class="sfs-body"><div class="hist-wrap"><table class="hist-tbl"><thead><tr><th>Department</th><th>People</th><th>Overall rating</th><th>Wellbeing</th><th></th></tr></thead><tbody>${deptRows}</tbody></table></div><div class="hr-note">Departments come from Manage Team.</div></div></div>
+    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">4</span> Trend by quarter — every signed-off review</div><div class="sfs-body"><div class="hist-wrap"><table class="hist-tbl"><thead><tr><th>Quarter</th><th>Reviews</th><th>Overall rating</th><th>Change</th><th>Wellbeing</th></tr></thead><tbody>${qRows}</tbody></table></div><div class="hr-note">Each review is counted in the quarter it was agreed. “Change” compares the overall rating with the quarter before.</div></div></div>
+  </div>`;
+};
+
 async function showHistory(){ hrShow("page-history","history"); await HR.buildHistory(); }
 HR._histEmp=null;
 // Overall rating (avg of section + KPI stars) and wellbeing index, as used on the summary page.
@@ -403,6 +530,22 @@ HR.opts = function(name,values,type,checked,extra){
   return values.map(v=>`<label class="opt"><input type="${type||"radio"}" name="${name}" value="${DB.esc(v)}" ${(Array.isArray(checked)?checked.includes(v):checked===v)?"checked":""} ${extra||""}> <span>${DB.esc(v)}</span></label>`).join("");
 };
 HR.myRows = function(){ const me=HR.orgRow(DB.myEmail)||{}; const mgr=HR.orgRow(me.manager_email||"")||{}; return {me,mgr}; };
+/* Line manager boxes are filled in from Manage Team and can't be typed in. */
+HR.mgrAttrs = 'class="ro-field" placeholder="None — nobody is set above you in Manage Team" title="Filled in automatically from Manage Team (who you report to). An admin can change it there."';
+/* Someone with no line manager (e.g. the CEO): expense claims go to the CFO; other forms are just recorded.
+   The server applies the same rules (src/Access.php, src/Api/SubmissionsApi.php). */
+HR.cfoRow = function(){ return (DB.org||[]).find(m=>m.is_cfo)||null; };
+HR.amCfo = function(){ const r=HR.orgRow(DB.myEmail); return !!(r&&r.is_cfo); };
+HR.canApproveExpense = function(email){
+  const e=(email||"").toLowerCase(); if(!e||e===DB.myEmail) return false;
+  if(HR.iAmLineMgrOf(e)) return true;
+  const r=HR.orgRow(e); return !!(r && !r.manager_email && HR.amCfo());
+};
+HR.submitLabel = function(mgr){ return mgr&&mgr.full_name ? "Submit to "+DB.esc(mgr.full_name) : "Submit (kept as a record)"; };
+HR.noMgrNote = function(mgr){
+  return (mgr&&mgr.email) ? "" : `<div class="hr-pending">ℹ You have no line manager in Manage Team, so this form needs no approval. When you submit it, it is saved as a record and shows as <b>Recorded</b>.</div>`;
+};
+HR.recordedNote = function(){ return `<div class="hr-note" style="margin-top:12px;">✔ Recorded — no approval needed, as this person has no line manager in Manage Team.</div>`; };
 HR.amFinance = function(){ const r=HR.orgRow(DB.myEmail); return !!(r&&r.is_finance); };
 HR.trailHtml = function(md){
   const t=(md&&md.trail)||[];
@@ -420,10 +563,10 @@ HR.buildSelfCert = async function(){
   const {me,mgr}=HR.myRows();
   el.innerHTML=`<div class="sdi-doc">`
    +HR.hero("Service Desk Institute® · Confidential","Self-Certification Form","For sickness absences of <strong>7 calendar days or fewer</strong>. Complete on your return; it routes to "+DB.esc(mgr.full_name||"your line manager")+" for the return-to-work step.","Owner","Paul M Rodrigues")
-   +HR.docBlock("self_cert")
+   +HR.docBlock("self_cert")+HR.noMgrNote(mgr)
    +`<div class="hr-note">Fields marked <span class="req"></span> must be completed.</div>`
    +`<div class="sdi-form-sec"><div class="sfs-head"><span class="num">1</span> Employee details</div><div class="sfs-body">
-       <div class="hr-grid2"><div class="hr-field"><label>Full name</label><input id="sc-name" value="${DB.esc(me.full_name||(DB.user&&DB.user.name)||"")}"></div><div class="hr-field"><label>Line manager</label><input id="sc-mgr" value="${DB.esc(mgr.full_name||"")}" readonly></div></div></div></div>
+       <div class="hr-grid2"><div class="hr-field"><label>Full name</label><input id="sc-name" value="${DB.esc(me.full_name||(DB.user&&DB.user.name)||"")}"></div><div class="hr-field"><label>Line manager</label><input id="sc-mgr" value="${DB.esc(mgr.full_name||"")}" readonly ${HR.mgrAttrs}></div></div></div></div>
      <div class="sdi-form-sec"><div class="sfs-head"><span class="num">2</span> Absence details</div><div class="sfs-body">
        <div class="hr-grid3"><div class="hr-field"><label class="req">First day of absence</label><input type="date" id="sc-first"></div><div class="hr-field"><label class="req">Last day of absence</label><input type="date" id="sc-last"></div><div class="hr-field"><label class="req">Date returned</label><input type="date" id="sc-return"></div></div></div></div>
      <div class="sdi-form-sec"><div class="sfs-head"><span class="num">3</span> Reason &amp; cause</div><div class="sfs-body">
@@ -433,7 +576,7 @@ HR.buildSelfCert = async function(){
        <div class="sdi-decl">I certify that I was unable to work for the period shown because of the reason given, and that this information is true and complete. I understand that absences of more than 7 calendar days require a fit note, and that knowingly giving false information may be treated as a disciplinary matter.</div>
        <div class="hr-field"><label class="req">Signed — type your full name</label><input id="sc-sign" placeholder="Your full name"></div>
        <div id="sc-err" class="hr-errbox"></div>
-       <button class="hr-btn" onclick="HR.submitSelfCert()">Submit${mgr.full_name?(" to "+DB.esc(mgr.full_name)):""}</button></div></div>
+       <button class="hr-btn" onclick="HR.submitSelfCert()">${HR.submitLabel(mgr)}</button></div></div>
    </div><div id="sc-lists"></div>`;
   HR.renderSubs("self_cert","sc-lists");
 };
@@ -484,7 +627,7 @@ HR.subRow = function(s,type,action){
   } else {
     btns=action?` <button class="hr-btn approve" style="padding:4px 10px;" onclick="HR.decide('${s.id}','authorised')">Authorise</button> <button class="hr-btn reject" style="padding:4px 10px;" onclick="HR.decide('${s.id}','rejected')">Reject</button>`:"";
   }
-  return `<div class="hr-list-item"><div><b>${DB.esc(HR.name(s.employee_email))}</b><div class="hr-note" style="margin:2px 0 0;">${DB.esc(summary)}</div><div class="hr-note" style="margin:2px 0 0;">${DB.esc(when)}</div>${note}</div><div style="display:flex;align-items:center;gap:8px;"><span class="hr-status ${s.status}">${DB.esc(s.status)}</span>${btns}</div></div>`;
+  return `<div class="hr-list-item"><div><b>${DB.esc(HR.name(s.employee_email))}</b><div class="hr-note" style="margin:2px 0 0;">${DB.esc(summary)}</div><div class="hr-note" style="margin:2px 0 0;">${DB.esc(when)}</div>${note}</div><div style="display:flex;align-items:center;gap:8px;"><span class="hr-status ${DB.esc(s.status)}">${DB.esc(s.status==="recorded"?"Recorded":s.status)}</span>${btns}</div></div>`;
 };
 /* Self-certification decision: a note box with Cancel, which really cancels. */
 HR.decide = async function(id,status){
@@ -528,16 +671,16 @@ HR.buildExpenses = async function(){
   if(!HR._expItems){ HR._expItems=[HR.newExpItem()]; HR._expFiles=[null]; }
   const months=HR.expMonths();
   el.innerHTML=`<div class="sdi-doc">`
-   +HR.hero("Service Desk Institute® · Confidential","Expense Claim Form","Reclaim business expenses. Car mileage is reimbursed at <strong>35p per mile</strong>. Your line manager approves the claim, then the finance team authorises payment.","Owner","Paul M Rodrigues")
+   +HR.hero("Service Desk Institute® · Confidential","Expense Claim Form","Reclaim business expenses. Car mileage is reimbursed at <strong>35p per mile</strong>. "+(mgr.email?"Your line manager approves the claim":"As you have no line manager, the CFO approves the claim")+", then the finance team authorises payment.","Owner","Paul M Rodrigues")
    +HR.docBlock("expense")
    +(HR._ccManage?`<div style="text-align:right;margin-bottom:8px;"><button class="hr-btn ghost" onclick="HR.showCostCentres()">⚙ Manage cost centres</button></div>`:"")
    +`<div class="hr-note">Fields marked <span class="req"></span> must be completed.</div>`
    +`<div class="sdi-form-sec"><div class="sfs-head"><span class="num">1</span> Claimant details</div><div class="sfs-body">
        <div class="hr-grid2"><div class="hr-field"><label class="req">Full name</label><input id="ex-name" value="${DB.esc(me.full_name||(DB.user&&DB.user.name)||"")}"></div>
        <div class="hr-field"><label class="req">Claim period / month</label><select id="ex-period"><option value="">Select month…</option>${months.map(m=>`<option ${HR._expPeriod===m?"selected":""}>${DB.esc(m)}</option>`).join("")}</select></div></div>
-       <div class="hr-field"><label>Line manager (approves)</label><input value="${DB.esc(mgr.full_name||"—")}" readonly></div></div></div>
+       <div class="hr-field"><label>${mgr.email?"Line manager (approves)":"Approved by (you have no line manager)"}</label><input value="${DB.esc(mgr.email?(mgr.full_name||mgr.email):(HR.cfoRow()?((HR.cfoRow().full_name||HR.cfoRow().email)+" (CFO)"):""))}" readonly ${HR.mgrAttrs}></div></div></div>
      <div class="sdi-form-sec"><div class="sfs-head"><span class="num">2</span> Expense items</div><div class="sfs-body">
-       <div class="hr-note">Add one line per item. For car mileage choose <b>Mileage</b>, enter the miles and say what the journey was for — the amount is worked out at 35p per mile. Use <b>Travel (public or non-private)</b> for trains, buses, taxis, flights, parking and similar.</div>
+       <div class="hr-note">Add one line per item. For car mileage, type the miles in the <b>Miles</b> box (the category changes to <b>Mileage</b>) and say what the journey was for — the amount is worked out at 35p per mile. Use <b>Travel (public or non-private)</b> for trains, buses, taxis, flights, parking and similar.</div>
        <div class="hist-wrap"><table class="exp-tbl"><thead><tr><th class="req">Date</th><th class="req">Category</th><th class="req">What it was for</th><th class="req">Cost centre</th><th>Miles</th><th class="req">Amount £</th><th class="req">Receipt attached?</th><th>Receipt file</th><th></th></tr></thead><tbody id="ex-rows"></tbody></table></div>
        <button class="hr-btn ghost" onclick="HR.addExpRow()">+ Add item</button>
        <div class="exp-total">Total amount claimed <b id="ex-total">£0.00</b></div></div></div>
@@ -555,8 +698,20 @@ HR.addExpRow = function(){ HR._expItems.push(HR.newExpItem()); HR._expFiles.push
 HR.removeExpRow = function(i){ HR._expItems.splice(i,1); HR._expFiles.splice(i,1); if(!HR._expItems.length){ HR._expItems=[HR.newExpItem()]; HR._expFiles=[null]; } HR.renderExpRows(); HR.calcExp(); };
 HR.setExp = function(i,k,v){
   const it=HR._expItems[i]; it[k]=v;
+  if(k==="cat" && v!=="Mileage") it.miles="";
   if(k==="cat"||k==="receipt"){ HR.renderExpRows(); }
-  if(k==="miles"){ const a=document.getElementById("ex-amt-"+i); if(a) a.value=(parseFloat(v)>0)?(parseFloat(v)*HR.MILEAGE_RATE).toFixed(2):""; }
+  HR.calcExp();
+};
+/* Miles can be typed on any line; doing so makes it a Mileage line (amount = miles × 35p). */
+HR.setMiles = function(i,v){
+  const it=HR._expItems[i]; it.miles=v;
+  if(parseFloat(v)>0 && it.cat!=="Mileage"){
+    it.cat="Mileage";
+    const sel=document.getElementById("ex-cat-"+i); if(sel) sel.value="Mileage";
+    const d=document.getElementById("ex-desc-"+i); if(d) d.placeholder="Journey from / to and purpose";
+  }
+  const a=document.getElementById("ex-amt-"+i);
+  if(a && it.cat==="Mileage"){ a.readOnly=true; a.title="Miles × 35p"; a.value=(parseFloat(v)>0)?(parseFloat(v)*HR.MILEAGE_RATE).toFixed(2):""; }
   HR.calcExp();
 };
 HR.setExpFile = function(i,input){ HR._expFiles[i]=(input.files&&input.files[0])||null; };
@@ -572,7 +727,7 @@ HR.renderExpRows = function(){
       <td style="min-width:150px;"><select id="ex-cat-${i}" onchange="HR.setExp(${i},'cat',this.value)"><option value="">Select…</option>${HR.EXP_CATS.map(c=>`<option ${c===it.cat?"selected":""}>${DB.esc(c)}</option>`).join("")}</select></td>
       <td style="min-width:160px;"><input id="ex-desc-${i}" value="${DB.esc(it.desc)}" placeholder="${mileage?"Journey from / to and purpose":"What it was for"}" oninput="HR.setExp(${i},'desc',this.value)"></td>
       <td style="min-width:140px;"><select id="ex-cc-${i}" onchange="HR.setExp(${i},'cc',this.value)"><option value="">Select…</option>${ccOpts.map(c=>`<option ${c===it.cc?"selected":""}>${DB.esc(c)}</option>`).join("")}</select></td>
-      <td style="width:80px;">${mileage?`<input type="number" min="0" step="0.1" id="ex-miles-${i}" value="${DB.esc(it.miles)}" oninput="HR.setExp(${i},'miles',this.value)">`:`<span class="hr-note">—</span>`}</td>
+      <td style="width:80px;"><input type="number" min="0" step="0.1" id="ex-miles-${i}" value="${DB.esc(it.miles)}" placeholder="${mileage?"":"Car only"}" title="Car mileage: enter the miles and the line becomes a Mileage claim at 35p per mile" oninput="HR.setMiles(${i},this.value)"></td>
       <td style="width:95px;">${mileage?`<input id="ex-amt-${i}" value="${(parseFloat(it.miles)>0)?(parseFloat(it.miles)*HR.MILEAGE_RATE).toFixed(2):""}" readonly title="Miles × 35p">`:`<input type="number" min="0" step="0.01" id="ex-amt-${i}" value="${DB.esc(it.amount)}" oninput="HR.setExp(${i},'amount',this.value)">`}</td>
       <td style="width:90px;"><select id="ex-rec-${i}" onchange="HR.setExp(${i},'receipt',this.value)"><option value="">Select…</option><option ${it.receipt==="Yes"?"selected":""}>Yes</option><option ${it.receipt==="No"?"selected":""}>No</option></select></td>
       <td style="min-width:150px;">${it.receipt==="Yes"?`<input type="file" id="ex-file-${i}" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onchange="HR.setExpFile(${i},this)">${f?`<div class="hr-note" style="margin:2px 0 0;">Chosen: ${DB.esc(f.name)}</div>`:""}`:`<span class="hr-note">${it.receipt==="No"?"No receipt":"—"}</span>`}</td>
@@ -644,7 +799,7 @@ HR.renderExpenseLists = async function(mountId){
   if(err){ mount.innerHTML=`<div class="hr-errbox show">Couldn't load claims: ${DB.esc(err.message)}</div>`; return; }
   const subs=(sl&&sl.items)||[], fin=!!(sl&&sl.is_finance);
   const notMine=s=>(s.employee_email||"").toLowerCase()!==DB.myEmail;
-  const toApprove=subs.filter(s=>notMine(s) && s.status==="submitted" && (HR.iAmLineMgrOf(s.employee_email)||(DB.isAdmin&&!HR.orgRow(s.employee_email)?.manager_email)));
+  const toApprove=subs.filter(s=>notMine(s) && s.status==="submitted" && HR.canApproveExpense(s.employee_email));
   const toAuthorise=fin?subs.filter(s=>notMine(s) && (s.status==="approved"||s.status==="authorised")):[];
   const toPay=fin?subs.filter(s=>notMine(s) && s.status==="payment_authorised"):[];
   const mine=subs.filter(s=>!notMine(s));
@@ -685,7 +840,7 @@ HR.openExpense = async function(id){
   if(!s){ HR.error(err?err.message:"That claim was not found."); return; }
   const d=s.data||{}, m=s.manager_data||{}, files=s.files||[];
   const emp=(s.employee_email||"").toLowerCase(), mine=emp===DB.myEmail;
-  const isLM=HR.iAmLineMgrOf(emp)||(DB.isAdmin&&!HR.orgRow(emp)?.manager_email);
+  const isLM=HR.iAmLineMgrOf(emp);
   const fin=HR.amFinance();
   const fileLinks=i=>files.filter(f=>f.item_index===i).map(f=>`<a href="file.php?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">📎 ${DB.esc(f.name)}</a>`).join("<br>");
   const items=(d.items||[]).map((it,i)=>`<tr><td>${DB.esc(it.date||"")}</td><td>${DB.esc(it.cat||"")}</td><td>${DB.esc(it.desc||"")}</td><td>${DB.esc(it.cc||"")}</td><td>${it.miles?DB.esc(String(it.miles)):"—"}</td><td style="text-align:right;">${HR.money(it.amount)}</td><td>${DB.esc(it.receipt||"—")}</td><td style="font-size:11.5px;">${fileLinks(i)||(it.receipt==="Yes"?`<span style="color:#b91c1c;">Not uploaded</span>`:"")}</td></tr>`).join("");
@@ -695,7 +850,7 @@ HR.openExpense = async function(id){
   const st=s.status==="authorised"?"approved":s.status;
   const acts=Array.isArray(s.actions)?s.actions:[];   // buttons decided by the server
   if(acts.includes("approve")){
-    action=HR.expActionBox("Line manager approval","Approve this claim to send it to the finance team, or reject it with a reason.",[["approve","✓ Approve","approve"],["reject","✗ Reject","reject"]],id);
+    action=HR.expActionBox(isLM?"Line manager approval":"CFO approval","Approve this claim to send it to the finance team, or reject it with a reason."+(isLM?"":" You approve it as CFO because "+DB.esc(HR.name(emp))+" has no line manager."),[["approve","✓ Approve","approve"],["reject","✗ Reject","reject"]],id);
   } else if(acts.includes("authorise_payment")){
     action=HR.expActionBox("Finance — authorise payment","Check the claim and receipts, then authorise payment or reject it with a reason.",[["authorise_payment","✓ Authorise payment","approve"],["reject","✗ Reject","reject"]],id);
   } else if(acts.includes("mark_paid")){
@@ -785,11 +940,11 @@ HR.buildFlexWork = async function(){
   const {me,mgr}=HR.myRows();
   el.innerHTML=`<div class="sdi-doc">`
    +HR.hero("Service Desk Institute® · Flexible Working · Statutory Request","Flexible Working Request","A statutory request to change how, when or where you work — a day-one right. Routes to "+DB.esc(mgr.full_name||"your line manager")+" for a decision.","Owner","Paul M Rodrigues")
-   +HR.docBlock("flex_work")
+   +HR.docBlock("flex_work")+HR.noMgrNote(mgr)
    +`<div class="hr-note">Fields marked <span class="req"></span> must be completed.</div>`
    +`<div class="sdi-form-sec"><div class="sfs-head"><span class="num">1</span> Your details</div><div class="sfs-body">
      <div class="hr-grid2"><div class="hr-field"><label class="req">Full name</label><input id="fw-name" value="${DB.esc(me.full_name||(DB.user&&DB.user.name)||"")}"></div><div class="hr-field"><label class="req">Job title</label><input id="fw-jobtitle" value="${DB.esc(me.job_title||"")}"></div></div>
-     <div class="hr-grid2"><div class="hr-field"><label class="req">Department</label><input id="fw-dept" value="${DB.esc(me.department||"")}"></div><div class="hr-field"><label>Line manager</label><input id="fw-mgr" value="${DB.esc(mgr.full_name||"")}" readonly></div></div>
+     <div class="hr-grid2"><div class="hr-field"><label class="req">Department</label><input id="fw-dept" value="${DB.esc(me.department||"")}"></div><div class="hr-field"><label>Line manager</label><input id="fw-mgr" value="${DB.esc(mgr.full_name||"")}" readonly ${HR.mgrAttrs}></div></div>
      ${(!me.job_title||!me.department)?`<div class="hr-field-hint">Job title and department fill in automatically once an admin adds them to your details in Manage Team.</div>`:""}
      <div class="hr-field"><label class="req">Date of this request</label><input type="date" id="fw-reqdate" value="${HR.today()}"></div></div></div>
    <div class="sdi-form-sec"><div class="sfs-head"><span class="num">2</span> Your current working pattern</div><div class="sfs-body">
@@ -810,7 +965,7 @@ HR.buildFlexWork = async function(){
      <div class="sdi-decl">The information I have given on this form is correct and complete. I understand that if my request is approved the change may first be made on a trial or fixed-term basis, and that a permanent change to my contract will only be made after a formal review and written agreement from both parties.</div>
      <div class="hr-field"><label class="req">Signed — type your full name</label><input id="fw-sign" placeholder="Your full name"></div>
      <div id="fw-err" class="hr-errbox"></div>
-     <button class="hr-btn" onclick="HR.submitFlexWork()">Submit${mgr.full_name?(" to "+DB.esc(mgr.full_name)):""}</button></div></div>
+     <button class="hr-btn" onclick="HR.submitFlexWork()">${HR.submitLabel(mgr)}</button></div></div>
    </div><div id="fw-lists"></div>`;
   HR.renderSubs("flex_work","fw-lists");
 };
@@ -877,11 +1032,11 @@ HR.buildDse = async function(){
   const nIssues=HR.DSE_GROUPS.length+2, nDecl=nIssues+1;
   el.innerHTML=`<div class="sdi-doc">`
    +HR.hero("Service Desk Institute® · Health &amp; Safety · Home Working","DSE Workstation Self-Assessment","A quick self-check of your home workstation. Answer each item Yes (fine) or No (needs attention). Routes to "+DB.esc(mgr.full_name||"your line manager")+".","Owner","Paul M Rodrigues")
-   +HR.docBlock("dse")
+   +HR.docBlock("dse")+HR.noMgrNote(mgr)
    +`<div class="hr-note">All fields marked <span class="req"></span> must be completed. The note next to each question is optional.</div>`
    +`<div class="sdi-form-sec"><div class="sfs-head"><span class="num">1</span> Your details</div><div class="sfs-body">
      <div class="hr-grid2"><div class="hr-field"><label class="req">Full name</label><input id="dse-name" value="${DB.esc(me.full_name||(DB.user&&DB.user.name)||"")}"></div><div class="hr-field"><label class="req">Department</label><input id="dse-dept" value="${DB.esc(me.department||"")}"></div></div>
-     <div class="hr-grid2"><div class="hr-field"><label>Line manager</label><input id="dse-mgr" value="${DB.esc(mgr.full_name||"")}" readonly></div><div class="hr-field"><label class="req">Where you work (room / setup)</label><input id="dse-where" placeholder="e.g. home office, spare room desk"></div></div>
+     <div class="hr-grid2"><div class="hr-field"><label>Line manager</label><input id="dse-mgr" value="${DB.esc(mgr.full_name||"")}" readonly ${HR.mgrAttrs}></div><div class="hr-field"><label class="req">Where you work (room / setup)</label><input id="dse-where" placeholder="e.g. home office, spare room desk"></div></div>
      <div class="hr-field"><label class="req">Date of assessment</label><input type="date" id="dse-date" value="${HR.today()}"></div></div></div>`
    +groupsHtml
    +`<div class="sdi-form-sec"><div class="sfs-head"><span class="num">${nIssues}</span> Issues &amp; support</div><div class="sfs-body">
@@ -891,7 +1046,7 @@ HR.buildDse = async function(){
      <div class="sdi-decl">I confirm that I have carried out this assessment of my own home workstation, that the answers above are accurate, and that I will take reasonable care of my own health and safety and cooperate with any follow-up. I understand I should raise any concerns I cannot resolve myself promptly.</div>
      <div class="hr-field"><label class="req">Signed — type your full name</label><input id="dse-sign" placeholder="Your full name"></div>
      <div id="dse-err" class="hr-errbox"></div>
-     <button class="hr-btn" onclick="HR.submitDse()">Submit${mgr.full_name?(" to "+DB.esc(mgr.full_name)):""}</button></div></div>
+     <button class="hr-btn" onclick="HR.submitDse()">${HR.submitLabel(mgr)}</button></div></div>
    </div><div id="dse-lists"></div>`;
   HR.renderSubs("dse","dse-lists");
 };
@@ -966,6 +1121,7 @@ HR.fwMgrSection = function(s,canManage){
   const m=s.manager_data||{};
   const ocLbl={approved:"Approved",trial:"Approved on trial",declined:"Declined"};
   if(!canManage){
+    if(s.status==="recorded") return HR.recordedNote();
     if(!m.outcome) return `<div class="hr-note" style="margin-top:12px;">Awaiting the line manager's decision.</div>`;
     return `<div class="sdi-form-sec"><div class="sfs-head"><span class="num">7</span> Decision (line manager)</div><div class="sfs-body">`
       +HR.ro("Outcome",ocLbl[m.outcome]||m.outcome)+HR.ro("Meeting held on",m.meetingDate)
@@ -991,6 +1147,7 @@ HR.fwMgrSection = function(s,canManage){
 HR.dseMgrSection = function(s,canManage){
   const m=s.manager_data||{};
   if(!canManage){
+    if(s.status==="recorded") return HR.recordedNote();
     if(!m.actions && !m.reviewer) return `<div class="hr-note" style="margin-top:12px;">Awaiting the line manager's review.</div>`;
     return `<div class="sdi-form-sec"><div class="sfs-head"><span class="num">12</span> Action &amp; review (line manager)</div><div class="sfs-body">`
       +HR.ro("Actions agreed",m.actions)+HR.ro("Review date",m.reviewDate)+HR.ro("Reviewed by",m.reviewer)+`</div></div>`;

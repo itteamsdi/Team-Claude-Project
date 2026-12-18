@@ -56,6 +56,7 @@ window.DB = {
     const tb=document.getElementById("tb-team"); if(tb) tb.style.display=this.isAdmin?"":"none";
     const meRow=this.org.find(m=>(m.email||"").toLowerCase()===this.myEmail);
     const cc=document.getElementById("tb-cc"); if(cc) cc.style.display=(meRow&&(meRow.is_finance||meRow.is_ceo))?"":"none";
+    const ins=document.getElementById("tb-insights"); if(ins) ins.style.display=(meRow&&meRow.is_ceo)?"":"none";   // the server also checks (Access::canSeeCompanySummary)
     this.refreshNewReviewOptions();
     await this.loadReviews();
     this.currentId=null;
@@ -97,12 +98,49 @@ window.DB = {
     const empRow=this.org.find(m=>(m.email||"").toLowerCase()===emp);
     this.isPartyCurrent = (emp===this.myEmail) || !!(empRow && (empRow.manager_email||"").toLowerCase()===this.myEmail);
     this.applyLock(it);
+    const filled = this.canEditCurrent && this.prevFromHistory(obj, emp, id);
     this.applyState(obj);
+    if(filled) this.scheduleSave();
     this.hideGate();
     if(typeof showTab==="function") showTab("review");   // show the review area (sidebar + sections)
     const sg=this.signState(it);
     this.setPill(sg.complete?"🔒 Signed off":(sg.partial?"Awaiting sign-off":(this.canEditCurrent?"Saved ✓":"View only")));
     this.startPoll();
+  },
+
+  /* ---- "Last review" column: copied from the employee's latest signed-off review ---- */
+  lastSignedOff(email, excludeId){
+    const e=(email||"").toLowerCase();
+    return this.items
+      .filter(r=>(r.employee_email||"").toLowerCase()===e && String(r.id)!==String(excludeId) && this.signState(r).complete)
+      .sort((a,b)=>String(b.completed_at||"").localeCompare(String(a.completed_at||"")))[0]||null;
+  },
+  // Fills st.prevRatings (section stars) and st.prev (Happiness / Energy mood) when they are still empty.
+  // Returns true if anything was filled in.
+  prevFromHistory(st, email, excludeId){
+    const hasStars=Object.values(st.prevRatings||{}).some(v=>v>0);
+    const hasMood=KPIS.some(k=>st.prev&&typeof st.prev[k.id]==="string");
+    if(hasStars && hasMood) return false;
+    const last=this.lastSignedOff(email, excludeId); if(!last) return false;
+    let p={}; try{ p=(typeof last.state==="string")?JSON.parse(last.state||"{}"):(last.state||{}); }catch(e){ return false; }
+    let changed=false;
+    if(!hasStars){
+      const pr={};
+      SECTIONS.forEach((_,si)=>{ const s=((p.ratings||{})[si]||{}).stars||0; if(s>0) pr[si]=s; });
+      if(Object.keys(pr).length){ st.prevRatings=pr; changed=true; }
+    }
+    if(!hasMood){
+      st.prev=st.prev||{};
+      KPIS.forEach(k=>{
+        const c={struggling:0,good:0,great:0};
+        Object.keys(p.wb||{}).forEach(key=>{ if(key.indexOf(k.id+"_")!==0) return; const v=p.wb[key]; if(v===1)c.struggling++; else if(v===3)c.good++; else if(v===5)c.great++; });
+        if(!(c.struggling+c.good+c.great)) return;
+        st.prev[k.id]=c.great>=c.good&&c.great>=c.struggling?"great":c.good>=c.struggling?"good":"struggling";
+        changed=true;
+      });
+    }
+    if(changed) st.prevFrom={ id:String(last.id), date:String(((p.signoff||{}).dateAgreed)||last.review_date||last.completed_at||"").slice(0,10) };
+    return changed;
   },
 
   /* ---- sign-off + lock (enforced on the server in src/Api/ReviewsApi.php) ---- */
@@ -234,6 +272,7 @@ window.DB = {
     const fresh=freshState();
     fresh.meta={empName:name, empRole:"", date:"", mgrName:mgrName};
     fresh.signoff={empEmail:email, mgrEmail:mgrEmail};
+    this.prevFromHistory(fresh, email, null);
     let data;
     try{ data=(await this.api("reviews.create",{ employee_email:email, state:fresh })).item; }
     catch(e){ this.err("Couldn't create the review: "+e.message); return; }
@@ -354,7 +393,7 @@ window.DB = {
       return '<div class="team-member"><div><div class="tm-name">'+DB.esc(m.full_name||m.email)+'</div>'
         +'<div class="tm-meta">'+DB.esc(m.email)+' · '+DB.esc(reportsTo)+'</div>'
         +((m.job_title||m.department)?'<div class="tm-meta">'+DB.esc([m.job_title,m.department].filter(Boolean).join(" · "))+'</div>':'')+'</div>'
-        +'<div class="tm-actions">'+(m.is_ceo?'<span class="tm-role admin">CEO</span>':'')+(m.is_finance?'<span class="tm-role admin">Finance</span>':'')
+        +'<div class="tm-actions">'+(m.is_ceo?'<span class="tm-role admin">CEO</span>':'')+(m.is_cfo?'<span class="tm-role admin">CFO</span>':'')+(m.is_finance?'<span class="tm-role admin">Finance</span>':'')
         +'<span class="tm-role '+(m.role==="admin"?"admin":"member")+'">'+(m.role==="admin"?"Admin":"Member")+'</span>'
         +'<button class="tm-reset" title="Load into the form above to change name, job title, department, manager or role" onclick="DB.editMember(\''+DB.esc(m.email)+'\')">Edit</button>'
         +((m.email||"").toLowerCase()!==this.myEmail
@@ -387,6 +426,7 @@ window.DB = {
     document.getElementById("team-dept").value=m.department||"";
     document.getElementById("team-finance").checked=!!m.is_finance;
     document.getElementById("team-ceo").checked=!!m.is_ceo;
+    document.getElementById("team-cfo").checked=!!m.is_cfo;
     this.teamOk("Editing "+(m.full_name||m.email)+". Change the details above, then save.");
   },
   async invite(){
@@ -398,13 +438,13 @@ window.DB = {
     this.teamErr(""); this.teamOk(""); this.showTemp(null);
     let out;
     const job_title=this.val("team-jobtitle"), department=this.val("team-dept");
-    const is_finance=document.getElementById("team-finance").checked, is_ceo=document.getElementById("team-ceo").checked;
-    try{ out=await this.api("org.save",{ email, full_name, manager_email, role, job_title, department, is_finance, is_ceo }); }
+    const is_finance=document.getElementById("team-finance").checked, is_ceo=document.getElementById("team-ceo").checked, is_cfo=document.getElementById("team-cfo").checked;
+    try{ out=await this.api("org.save",{ email, full_name, manager_email, role, job_title, department, is_finance, is_ceo, is_cfo }); }
     catch(e){ this.teamErr(e.message); return; }
     this.org=out.members||this.org;
     this.renderTeam(); this.refreshNewReviewOptions();
     ["team-name","team-email","team-jobtitle","team-dept"].forEach(id=>{ const e=document.getElementById(id); if(e) e.value=""; });
-    ["team-finance","team-ceo"].forEach(id=>{ const e=document.getElementById(id); if(e) e.checked=false; });
+    ["team-finance","team-ceo","team-cfo"].forEach(id=>{ const e=document.getElementById(id); if(e) e.checked=false; });
     if(out.temporary_password){ this.teamOk("Added "+email+"."); this.showTemp(email,out.temporary_password); }
     else this.teamOk("Saved the details for "+email+".");
   },
@@ -449,6 +489,7 @@ function renderAll(){
     .forEach(fn=>{try{fn();}catch(e){console.warn(e);}});
   try{const ce=document.getElementById("mgr-commitment");if(ce)ce.value=S.mgrCommitment||"";}catch(e){}
   try{["prep-q1","prep-q2","prep-q3"].forEach((id,i)=>{const el=document.getElementById(id);if(el)el.value=(S.prep&&S.prep["q"+(i+1)])||"";});}catch(e){}
+  try{document.querySelectorAll(".prev-emoji-btn").forEach(b=>{ const v=(S.prev||{})[b.dataset.id]; b.className="q-rate-btn prev-emoji-btn"+(v&&b.dataset.val===v?" sel-"+v:""); });}catch(e){}
   try{showSection(0);}catch(e){}
   try{if(S.ratings&&S.ratings["kpi"]){const kr=S.ratings["kpi"];document.querySelectorAll(".kpi-star").forEach((st,i)=>{st.style.color=i<kr.stars?"var(--amber)":"#e5e7eb";});const kn=document.getElementById("kpi-rating-note");if(kn)kn.value=kr.note||"";}}catch(e){}
   try{if(S.qtrs){Object.entries(S.qtrs).forEach(([k,v])=>{const el=document.getElementById("qtr-"+k);if(el&&v){el.textContent=v==="pass"?"✓":"✗";el.style.color="var(--ink)";el.style.borderColor=v==="pass"?"#6ee7b7":"#fca5a5";}});}}catch(e){}
@@ -459,7 +500,7 @@ function freshState(){
   return { ratings:{}, wb:{}, trendHistory:[], prev:{}, prevRatings:{}, responses:{},
     qsliders:{}, qratings:{}, qtrs:{}, cfo:{}, cfoNote:"",
     actions:[{text:"",owner:"",ownerType:"",date:"",source:"",status:"open"}],
-    meta:{empName:"",empRole:"",date:"",mgrName:""}, signoff:{},
+    meta:{empName:"",empRole:"",date:"",mgrName:""}, signoff:{}, prevFrom:null,
     carryForward:[], mgrCommitment:"", prep:{}, reflSelf:{}, rc:{}, reflNote:"" };
 }
 

@@ -659,3 +659,29 @@ label.opt:has(input:checked){border-color:var(--navy);background:#eef2f8;}
 .team-flags{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:2px 0 10px;font-size:12.5px;}
 .team-flags label{display:flex;align-items:flex-start;gap:8px;cursor:pointer;text-align:left;}
 .team-flags input[type=checkbox]{width:16px;height:16px;flex:0 0 16px;margin:1px 0 0;padding:0;}
+/* read-only boxes filled from Manage Team (line manager) */
+.hr-field input.ro-field{background:var(--surface);color:var(--muted);cursor:not-allowed;}
+.hr-field input.ro-field::placeholder{color:var(--muted);font-style:italic;}
+/* handbook search + load from Word */
+.hb-search{display:flex;align-items:center;gap:8px;margin:0 0 14px;padding:8px 10px;background:#fff;border:1px solid var(--border);border-radius:10px;box-shadow:var(--shadow);position:sticky;top:var(--hb-search-top,8px);z-index:5;}
+.hb-search-ico{font-size:14px;opacity:.6;}
+.hb-search input{flex:1;min-width:0;border:none;outline:none;font-size:13px;font-family:Arial,sans-serif;color:var(--ink);background:transparent;padding:4px 2px;}
+.hb-search .hr-btn{padding:4px 10px;}
+.hb-count{font-size:11.5px;color:var(--muted);white-space:nowrap;}
+mark.hb-hit{background:#fde68a;color:inherit;border-radius:2px;padding:0 1px;}
+mark.hb-hit.current{background:#f59e0b;color:#fff;}
+.hb-upload{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;background:#fff;border:1px dashed var(--navy-mid);border-radius:10px;padding:12px 14px;margin:10px 0;font-size:12.5px;}
+.hb-upload > div{flex:1;min-width:240px;}
+.hb-upload-btn{cursor:pointer;white-space:nowrap;}
+.hr-status.recorded{background:#e0f2fe;color:#075985;}
+/* company 1-2-1 summary (CEO) */
+.ins-of{font-size:12px;font-weight:600;color:var(--muted);}
+.ins-stats .hr-note{margin:4px 0 0;}
+.ins-bar{display:block;height:10px;background:var(--surface);border:1px solid var(--border);border-radius:99px;overflow:hidden;min-width:80px;}
+.ins-bar > span{display:block;height:100%;border-radius:99px;}
+.ins-tbl td{vertical-align:middle;}
+.ins-bands{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.ins-band{background:#fff;border:1px solid var(--border);border-radius:8px;padding:10px 12px;}
+.ins-band .lbl{font-size:11px;font-weight:700;color:var(--muted);}
+.ins-band .val{font-size:20px;font-weight:700;color:var(--ink);margin:2px 0 6px;}
+@media (max-width:640px){.ins-bands{grid-template-columns:1fr;}}

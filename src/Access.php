@@ -11,13 +11,15 @@ namespace SdiHr;
  *           admin only means Manage Team, the Staff Handbook and job description approval.
  *  - Edit:  the employee or their direct line manager.
  *  - Expense claims are also visible to the finance team, who authorise and pay them.
+ *  - Someone with no line manager (for example the CEO): their expense claims are approved by the
+ *    CFO (ticked in Manage Team), who can therefore see them; their other forms need no approval.
  */
 final class Access
 {
     /** Form types the finance team can also see (they authorise and pay them). */
     public const FINANCE_TYPES = ['expense'];
 
-    /** @var array<string,array{email:string,full_name:?string,manager_email:?string,role:string,is_finance:int,is_ceo:int}>|null */
+    /** @var array<string,array{email:string,full_name:?string,manager_email:?string,role:string,is_finance:int,is_ceo:int,is_cfo:int}>|null */
     private static ?array $org = null;
 
     /** The whole org chart, keyed by email. Loaded once per request. */
@@ -25,7 +27,7 @@ final class Access
     {
         if (self::$org === null) {
             self::$org = [];
-            foreach (Db::all('SELECT email, full_name, manager_email, role, is_finance, is_ceo FROM org_members') as $r) {
+            foreach (Db::all('SELECT email, full_name, manager_email, role, is_finance, is_ceo, is_cfo FROM org_members') as $r) {
                 self::$org[$r['email']] = $r;
             }
         }
@@ -58,6 +60,35 @@ final class Access
         return (int) (self::org()[$me['email']]['is_ceo'] ?? 0) === 1;
     }
 
+    public static function isCfo(array $me): bool
+    {
+        return (int) (self::org()[$me['email']]['is_cfo'] ?? 0) === 1;
+    }
+
+    /**
+     * Who may see the company-wide 1-2-1 summary (totals and averages only, no names).
+     * The CEO for now (agreed 18 Dec 2026); widen it here if others are agreed later.
+     */
+    public static function canSeeCompanySummary(array $me): bool
+    {
+        return self::isCeo($me);
+    }
+
+    /**
+     * Who takes the first step on an expense claim: the employee's line manager or, for someone
+     * with no line manager, the CFO. Never the employee themselves.
+     */
+    public static function canApproveExpense(array $me, string $employee): bool
+    {
+        if ($employee === $me['email']) {
+            return false;
+        }
+        if (self::isLineManagerOf($me, $employee)) {
+            return true;
+        }
+        return self::managerOf($employee) === null && isset(self::org()[$employee]) && self::isCfo($me);
+    }
+
     /** True if $me is anywhere above $employee in the reporting line (line manager, their manager, ...). */
     public static function isAboveInLine(array $me, string $employee): bool
     {
@@ -79,7 +110,7 @@ final class Access
      */
     public static function canViewSubmission(array $me, string $type, string $employee): bool
     {
-        if (in_array($type, self::FINANCE_TYPES, true) && self::isFinance($me)) {
+        if (in_array($type, self::FINANCE_TYPES, true) && (self::isFinance($me) || self::canApproveExpense($me, $employee))) {
             return true;
         }
         return self::canView($me, $employee);
@@ -93,6 +124,16 @@ final class Access
     {
         if (in_array($type, self::FINANCE_TYPES, true) && self::isFinance($me)) {
             return ['1=1', []];
+        }
+        if (in_array($type, self::FINANCE_TYPES, true) && self::isCfo($me)) {
+            // The CFO also approves claims from people with no line manager.
+            $emails = self::viewableEmails($me);
+            foreach (self::org() as $email => $_) {
+                if (self::canApproveExpense($me, $email) && !in_array($email, $emails, true)) {
+                    $emails[] = $email;
+                }
+            }
+            return [$column . ' IN (' . Db::placeholders($emails) . ')', $emails];
         }
         return self::viewableWhere($me, $column);
     }

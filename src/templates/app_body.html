@@ -28,6 +28,7 @@
     <div class="team-flags">
       <label><input type="checkbox" id="team-finance"> Finance team <span style="color:var(--muted);">(authorises expense payments, manages cost centres)</span></label>
       <label><input type="checkbox" id="team-ceo"> CEO <span style="color:var(--muted);">(sees all expense and flexible working history)</span></label>
+      <label><input type="checkbox" id="team-cfo"> CFO <span style="color:var(--muted);">(approves expense claims from anyone with no line manager, such as the CEO)</span></label>
     </div>
     <button class="team-btn" onclick="DB.invite()">+ Save person</button>
     <div id="team-temp" class="team-temp" hidden></div>
@@ -47,6 +48,7 @@
   <button class="topbar-tab" data-tab="review" onclick="showTab('review')">1-2-1 Review</button>
   <button class="topbar-tab" data-tab="history" onclick="showTab('history')">📚 1-2-1 History</button>
   <button class="topbar-tab" data-tab="followup" onclick="showTab('followup')">🔄 Follow-Up to 1-2-1</button>
+<button class="topbar-tab" data-tab="insights" id="tb-insights" style="display:none;" onclick="showTab('insights')">📊 Company 1-2-1 Summary</button>
   <div class="tb-spacer"></div>
   <button class="topbar-tab" id="tb-cc" style="display:none;" onclick="HR.openCostCentres()">🏷 Cost Centres</button>
   <button class="topbar-tab tb-admin" id="tb-team" style="display:none;" onclick="DB.openTeam()">⚙ Manage Team</button>
@@ -326,7 +328,7 @@
       <div class="indicators">
         <div class="ind-title"><span class="ind-emp-badge">Employee</span> How are you feeling about this section?</div>
         
-        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😊 Happiness</div><div class="ind-desc">How happy are you feeling right now?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,0,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-0">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">How manageable is your workload today?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,0,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-0">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
+        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😁 Happiness</div><div class="ind-desc">How happy are you feeling right now?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,0,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-0">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">How manageable is your workload today?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,0,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-0">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
       </div>
       
       <div class="rating-footer"><label>Manager rating:</label><div class="stars"><span class="star " data-si="0" data-v="1" onclick="setRating(0,1)">★</span><span class="star " data-si="0" data-v="2" onclick="setRating(0,2)">★</span><span class="star " data-si="0" data-v="3" onclick="setRating(0,3)">★</span><span class="star " data-si="0" data-v="4" onclick="setRating(0,4)">★</span><span class="star " data-si="0" data-v="5" onclick="setRating(0,5)">★</span></div><input class="rating-note" type="text" placeholder="Add a note for this section…" value="" oninput="setNote(0,this.value)"></div>
@@ -356,7 +358,7 @@
       <div class="indicators">
         <div class="ind-title"><span class="ind-emp-badge">Employee</span> How are you feeling about this section?</div>
         
-        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😊 Happiness</div><div class="ind-desc">How energised do you feel about your work?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,1,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-1">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">How stretched are you feeling day-to-day?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,1,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-1">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
+        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😁 Happiness</div><div class="ind-desc">How energised do you feel about your work?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,1,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-1">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">How stretched are you feeling day-to-day?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,1,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-1">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
       </div>
       
       <div class="rating-footer"><label>Manager rating:</label><div class="stars"><span class="star " data-si="1" data-v="1" onclick="setRating(1,1)">★</span><span class="star " data-si="1" data-v="2" onclick="setRating(1,2)">★</span><span class="star " data-si="1" data-v="3" onclick="setRating(1,3)">★</span><span class="star " data-si="1" data-v="4" onclick="setRating(1,4)">★</span><span class="star " data-si="1" data-v="5" onclick="setRating(1,5)">★</span></div><input class="rating-note" type="text" placeholder="Add a note for this section…" value="" oninput="setNote(1,this.value)"></div>
@@ -386,7 +388,7 @@
       <div class="indicators">
         <div class="ind-title"><span class="ind-emp-badge">Employee</span> How are you feeling about this section?</div>
         
-        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😊 Happiness</div><div class="ind-desc">How satisfied are you with your role right now?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,2,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-2">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Does your workload feel appropriate for your role and responsibilities?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,2,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-2">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
+        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😁 Happiness</div><div class="ind-desc">How satisfied are you with your role right now?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,2,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-2">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Does your workload feel appropriate for your role and responsibilities?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,2,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-2">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
       </div>
       
       <div class="rating-footer"><label>Manager rating:</label><div class="stars"><span class="star " data-si="2" data-v="1" onclick="setRating(2,1)">★</span><span class="star " data-si="2" data-v="2" onclick="setRating(2,2)">★</span><span class="star " data-si="2" data-v="3" onclick="setRating(2,3)">★</span><span class="star " data-si="2" data-v="4" onclick="setRating(2,4)">★</span><span class="star " data-si="2" data-v="5" onclick="setRating(2,5)">★</span></div><input class="rating-note" type="text" placeholder="Add a note for this section…" value="" oninput="setNote(2,this.value)"></div>
@@ -416,7 +418,7 @@
       <div class="indicators">
         <div class="ind-title"><span class="ind-emp-badge">Employee</span> How are you feeling about this section?</div>
         
-        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😊 Happiness</div><div class="ind-desc">How connected do you feel to our goals?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,3,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-3">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Does the work volume make goals feel achievable?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,3,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-3">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
+        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😁 Happiness</div><div class="ind-desc">How connected do you feel to our goals?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,3,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-3">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Does the work volume make goals feel achievable?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,3,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-3">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
       </div>
       
       <div class="rating-footer"><label>Manager rating:</label><div class="stars"><span class="star " data-si="3" data-v="1" onclick="setRating(3,1)">★</span><span class="star " data-si="3" data-v="2" onclick="setRating(3,2)">★</span><span class="star " data-si="3" data-v="3" onclick="setRating(3,3)">★</span><span class="star " data-si="3" data-v="4" onclick="setRating(3,4)">★</span><span class="star " data-si="3" data-v="5" onclick="setRating(3,5)">★</span></div><input class="rating-note" type="text" placeholder="Add a note for this section…" value="" oninput="setNote(3,this.value)"></div>
@@ -446,7 +448,7 @@
       <div class="indicators">
         <div class="ind-title"><span class="ind-emp-badge">Employee</span> How are you feeling about this section?</div>
         
-        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😊 Happiness</div><div class="ind-desc">How excited do you feel about your growth here?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,4,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-4">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Do you have capacity to focus on your development?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,4,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-4">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
+        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😁 Happiness</div><div class="ind-desc">How excited do you feel about your growth here?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,4,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-4">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Do you have capacity to focus on your development?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,4,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-4">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
       </div>
       
       <div class="rating-footer"><label>Manager rating:</label><div class="stars"><span class="star " data-si="4" data-v="1" onclick="setRating(4,1)">★</span><span class="star " data-si="4" data-v="2" onclick="setRating(4,2)">★</span><span class="star " data-si="4" data-v="3" onclick="setRating(4,3)">★</span><span class="star " data-si="4" data-v="4" onclick="setRating(4,4)">★</span><span class="star " data-si="4" data-v="5" onclick="setRating(4,5)">★</span></div><input class="rating-note" type="text" placeholder="Add a note for this section…" value="" oninput="setNote(4,this.value)"></div>
@@ -476,7 +478,7 @@
       <div class="indicators">
         <div class="ind-title"><span class="ind-emp-badge">Employee</span> How are you feeling about this section?</div>
         
-        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😊 Happiness</div><div class="ind-desc">How positive do you feel about your working relationships?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,5,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-5">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Does the way the team works together make your day easier or harder?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,5,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-5">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
+        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😁 Happiness</div><div class="ind-desc">How positive do you feel about your working relationships?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,5,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-5">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Does the way the team works together make your day easier or harder?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,5,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-5">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
       </div>
       
       <div class="rating-footer"><label>Manager rating:</label><div class="stars"><span class="star " data-si="5" data-v="1" onclick="setRating(5,1)">★</span><span class="star " data-si="5" data-v="2" onclick="setRating(5,2)">★</span><span class="star " data-si="5" data-v="3" onclick="setRating(5,3)">★</span><span class="star " data-si="5" data-v="4" onclick="setRating(5,4)">★</span><span class="star " data-si="5" data-v="5" onclick="setRating(5,5)">★</span></div><input class="rating-note" type="text" placeholder="Add a note for this section…" value="" oninput="setNote(5,this.value)"></div>
@@ -506,7 +508,7 @@
       <div class="indicators">
         <div class="ind-title"><span class="ind-emp-badge">Employee</span> How are you feeling about this section?</div>
         
-        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😊 Happiness</div><div class="ind-desc">How optimistic do you feel about future resourcing?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,6,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-6">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Does current resourcing feel sustainable for you?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,6,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-6">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
+        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😁 Happiness</div><div class="ind-desc">How optimistic do you feel about future resourcing?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,6,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-6">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">Does current resourcing feel sustainable for you?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,6,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-6">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
       </div>
       
       <div class="rating-footer"><label>Manager rating:</label><div class="stars"><span class="star " data-si="6" data-v="1" onclick="setRating(6,1)">★</span><span class="star " data-si="6" data-v="2" onclick="setRating(6,2)">★</span><span class="star " data-si="6" data-v="3" onclick="setRating(6,3)">★</span><span class="star " data-si="6" data-v="4" onclick="setRating(6,4)">★</span><span class="star " data-si="6" data-v="5" onclick="setRating(6,5)">★</span></div><input class="rating-note" type="text" placeholder="Add a note for this section…" value="" oninput="setNote(6,this.value)"></div>
@@ -536,7 +538,7 @@
       <div class="indicators">
         <div class="ind-title"><span class="ind-emp-badge">Employee</span> How are you feeling about this section?</div>
         
-        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😊 Happiness</div><div class="ind-desc">How comfortable do you feel wrapping up this review?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,7,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-7">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">How has your energy been throughout today?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,7,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-7">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
+        <div class="ind-grid"><div class="ind-item"><div class="ind-label">😁 Happiness</div><div class="ind-desc">How comfortable do you feel wrapping up this review?</div><div class="sw"><input type="range" min="0" max="10" value="0" step="1" oninput="setW(&#39;happy&#39;,7,this.value,this.nextElementSibling)"><span class="kv " id="kv-happy-7">—</span></div><div class="ind-target">Track trend over time</div></div><div class="ind-item"><div class="ind-label">⚡ Energy</div><div class="ind-desc">How has your energy been throughout today?</div><div class="sw"><input type="range" min="0" max="5" value="0" step="1" oninput="setW(&#39;workload&#39;,7,this.value,this.nextElementSibling)"><span class="kv " id="kv-workload-7">—</span></div><div class="ind-target">Watch if consistently &lt; 3</div></div></div>
       </div>
       
       <div class="rating-footer"><label>Manager rating:</label><div class="stars"><span class="star " data-si="7" data-v="1" onclick="setRating(7,1)">★</span><span class="star " data-si="7" data-v="2" onclick="setRating(7,2)">★</span><span class="star " data-si="7" data-v="3" onclick="setRating(7,3)">★</span><span class="star " data-si="7" data-v="4" onclick="setRating(7,4)">★</span><span class="star " data-si="7" data-v="5" onclick="setRating(7,5)">★</span></div><input class="rating-note" type="text" placeholder="Add a note for this section…" value="" oninput="setNote(7,this.value)"></div>
@@ -558,19 +560,19 @@
     </div>
     <div class="stat-grid">
       <div class="stat-card"><div class="stat-val" id="stat-rated">0/8</div><div class="stat-label">Sections rated</div></div>
-      <div class="stat-card"><div id="stat-happy" style="font-size:13px;font-weight:600;color:var(--navy);margin:4px 0;">—</div><div class="stat-label">😊 Happiness</div></div>
+      <div class="stat-card"><div id="stat-happy" style="font-size:13px;font-weight:600;color:var(--navy);margin:4px 0;">—</div><div class="stat-label">😁 Happiness</div></div>
       <div class="stat-card"><div id="stat-energy" style="font-size:13px;font-weight:600;color:var(--navy);margin:4px 0;">—</div><div class="stat-label">⚡ Energy</div></div>
     </div>
     <div class="sum-card">
       <div class="sum-card-head"><h3>Comparison with last review</h3></div>
       <div class="prev-grid">
         <div class="prev-item">
-          <div class="prev-label">😊 Happiness</div>
+          <div class="prev-label">😁 Happiness</div>
           <div style="font-size:10.5px;color:var(--muted);margin-bottom:5px;">Last review</div>
           <div class="q-rate-wrap" style="margin-bottom:8px;">
-            <button class="q-rate-btn prev-emoji-btn" data-id="happy" data-val="struggling" onclick="setPrevEmoji('happy','struggling')">😔 Struggling</button>
+            <button class="q-rate-btn prev-emoji-btn" data-id="happy" data-val="struggling" onclick="setPrevEmoji('happy','struggling')">😟 Struggling</button>
             <button class="q-rate-btn prev-emoji-btn" data-id="happy" data-val="good" onclick="setPrevEmoji('happy','good')">🙂 Good</button>
-            <button class="q-rate-btn prev-emoji-btn" data-id="happy" data-val="great" onclick="setPrevEmoji('happy','great')">😊 Great</button>
+            <button class="q-rate-btn prev-emoji-btn" data-id="happy" data-val="great" onclick="setPrevEmoji('happy','great')">😁 Great</button>
           </div>
           <div class="prev-vals"><span class="prev-val old" id="pvo-happy">—</span><span class="prev-arrow" id="pa-happy">→</span><span class="prev-val" id="pvn-happy">—</span></div>
           <div class="prev-change" id="pc-happy"></div>
@@ -579,9 +581,9 @@
           <div class="prev-label">⚡ Energy</div>
           <div style="font-size:10.5px;color:var(--muted);margin-bottom:5px;">Last review</div>
           <div class="q-rate-wrap" style="margin-bottom:8px;">
-            <button class="q-rate-btn prev-emoji-btn" data-id="energy" data-val="struggling" onclick="setPrevEmoji('energy','struggling')">😔 Struggling</button>
+            <button class="q-rate-btn prev-emoji-btn" data-id="energy" data-val="struggling" onclick="setPrevEmoji('energy','struggling')">😟 Struggling</button>
             <button class="q-rate-btn prev-emoji-btn" data-id="energy" data-val="good" onclick="setPrevEmoji('energy','good')">🙂 Good</button>
-            <button class="q-rate-btn prev-emoji-btn" data-id="energy" data-val="great" onclick="setPrevEmoji('energy','great')">😊 Great</button>
+            <button class="q-rate-btn prev-emoji-btn" data-id="energy" data-val="great" onclick="setPrevEmoji('energy','great')">😁 Great</button>
           </div>
           <div class="prev-vals"><span class="prev-val old" id="pvo-energy">—</span><span class="prev-arrow" id="pa-energy">→</span><span class="prev-val" id="pvn-energy">—</span></div>
           <div class="prev-change" id="pc-energy"></div>
@@ -901,6 +903,7 @@
   <div id="page-dse" class="page hr-page"></div>
   <div id="page-followup" class="page hr-page"></div>
   <div id="page-history" class="page hr-page"></div>
+  <div id="page-insights" class="page hr-page"></div>
 
 </main>
 </div>

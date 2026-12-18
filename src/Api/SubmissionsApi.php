@@ -18,6 +18,8 @@ use SdiHr\Input;
  *  - Expenses: the line manager approves or rejects, then anyone in the finance team authorises
  *    payment (or rejects) and finally marks the claim as paid.
  *  - Flexible working and DSE: the line manager completes their section of the form.
+ *  - Someone with no line manager (for example the CEO): their expense claims are approved by the
+ *    CFO instead; their other forms need no approval and are saved as 'recorded'.
  * Every decision is final and is added to the form's audit trail (manager_data.trail).
  */
 final class SubmissionsApi
@@ -59,12 +61,20 @@ final class SubmissionsApi
         $data = self::validate($type, $in->object('data', 500_000));
         $id = Db::uuid();
         $now = Db::now();
+        $status = 'submitted';
+        $md = [];
+        if ($type !== 'expense' && Access::managerOf($me['email']) === null) {
+            // Nobody above them to approve it: keep it as a record.
+            $status = 'recorded';
+            $md = self::addTrail([], $me, 'recorded', 'No line manager is set in Manage Team, so no approval is needed.');
+        }
         Db::run(
-            "INSERT INTO submissions (id, type, employee_email, owner_user_id, data, manager_data, status, submitted_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, '{}', 'submitted', ?, ?)",
-            [$id, $type, $me['email'], $me['id'], json_encode($data, JSON_UNESCAPED_UNICODE), $now, $now]
+            'INSERT INTO submissions (id, type, employee_email, owner_user_id, data, manager_data, status, submitted_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$id, $type, $me['email'], $me['id'], json_encode($data, JSON_UNESCAPED_UNICODE),
+             $md === [] ? '{}' : json_encode($md, JSON_UNESCAPED_UNICODE), $status, $now, $now]
         );
-        return ['id' => $id];
+        return ['id' => $id, 'status' => $status];
     }
 
     /** Self-certification: the line manager authorises or rejects, with an optional note. */
@@ -92,7 +102,7 @@ final class SubmissionsApi
 
     /**
      * Expense claims, step by step:
-     *   submitted          -> approve / reject              (line manager)
+     *   submitted          -> approve / reject              (line manager, or the CFO if there is none)
      *   approved           -> authorise_payment / reject    (finance team)
      *   payment_authorised -> mark_paid                     (finance team)
      */
@@ -114,7 +124,9 @@ final class SubmissionsApi
             throw new ApiError('Please add a comment explaining why the claim is rejected.');
         }
         if ($status === 'submitted' && in_array($action, ['approve', 'reject'], true)) {
-            self::requireLineManager($me, $s);
+            if (!Access::canApproveExpense($me, $s['employee_email'])) {
+                throw new ApiError("Only the employee's line manager can approve this claim (or the CFO, for someone with no line manager).", 403);
+            }
             $new = $action === 'approve' ? 'approved' : 'rejected';
             $md['lm'] = ['decision' => $new, 'by' => $me['email'], 'at' => Db::now(), 'note' => $note];
         } elseif ($status === 'approved' && in_array($action, ['authorise_payment', 'reject'], true)) {
@@ -199,7 +211,7 @@ final class SubmissionsApi
             return [];
         }
         $status = $s['status'] === 'authorised' ? 'approved' : $s['status'];
-        if ($status === 'submitted' && Access::isLineManagerOf($me, $s['employee_email'])) {
+        if ($status === 'submitted' && Access::canApproveExpense($me, $s['employee_email'])) {
             return ['approve', 'reject'];
         }
         if ($status === 'approved' && Access::isFinance($me)) {
@@ -219,6 +231,9 @@ final class SubmissionsApi
 
     public static function statusLabel(string $type, string $status): string
     {
+        if ($status === 'recorded') {
+            return 'Recorded – no approval needed';
+        }
         if ($type === 'expense') {
             return [
                 'submitted' => 'Awaiting line manager', 'approved' => 'Approved – awaiting finance',
