@@ -1,6 +1,7 @@
 <?php
 /** @var ?string $error  @var string $email  @var string $title */
 use SdiHr\Http;
+$v = static fn (string $f): string => $f . '?v=' . (string) @filemtime(dirname(__DIR__, 2) . '/public/' . $f); // new version after each deploy
 ?>
 <!doctype html>
 <html lang="en-GB">
@@ -9,7 +10,7 @@ use SdiHr\Http;
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="icon" href="data:,">
 <title>SDI HR – <?= Http::e($title) ?></title>
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="<?= Http::e($v('css/app.css')) ?>">
 </head>
 <body>
 <div id="auth-gate">
