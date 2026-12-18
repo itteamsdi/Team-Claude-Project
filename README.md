@@ -11,13 +11,15 @@ An internal HR web app for SDI staff, in plain PHP 8.3 with a MariaDB 10.6 datab
 - **Company 1-2-1 Summary** (CEO only): totals and averages across every signed-off 1-2-1. It shows ratings by section, wellbeing and mood, a breakdown by department and a trend by quarter. It never shows names or individual answers.
 - **Manage Team** (admins): add people with their job title and department, set who they report to, mark the finance team, the CEO and the CFO, give admin rights and issue one-time passwords.
 
+**Look and feel:** the app uses the same dark "glass" design as the SDI Command Centre: the dark layered background, see-through panels with a fine blue border, SDI red buttons and the SDI logo in the top bar. The colours are set once at the top of `public/css/app.css`, and a theme section at the end of that file styles the menus, panels, form fields and sign-in page. Printed pages switch back to dark text on white.
+
 This replaces the earlier Supabase + Netlify demo, which has been retired. The screens are the same; the review sidebar's "Export & share" button has been dropped. Sign-in, storage and all permission checks now happen on SDI's own server.
 
 ## Folders
 
 | Folder | What it holds |
 |---|---|
-| `public/` | The web root. Entry points `index.php` (the app), `login.php`, `password.php`, `logout.php`, `api.php` (the JSON endpoint the app's JavaScript calls), `upload.php` (attach a receipt) and `file.php` (open an attached file, with permission checks), plus `css/`, `js/`, `robots.txt` and `.user.ini` (raises PHP's upload limit to 10 MB for this site only). |
+| `public/` | The web root. Entry points `index.php` (the app), `login.php`, `password.php`, `logout.php`, `api.php` (the JSON endpoint the app's JavaScript calls), `upload.php` (attach a receipt) and `file.php` (open an attached file, with permission checks), plus `css/`, `js/`, `images/` (the SDI logo), `robots.txt` and `.user.ini` (raises PHP's upload limit to 10 MB for this site only). |
 | `src/` | PHP classes and templates. Not reachable from the web. `Access.php` holds the access rules; `Api/` holds one file per feature. |
 | `src/content/` | Default Staff Handbook and job description master template, shown until an admin saves their own version. Served only to signed-in staff. |
 | `database/migrations/` | One `.sql` file per change, run once in name order on deployment. |

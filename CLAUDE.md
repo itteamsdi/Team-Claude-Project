@@ -73,3 +73,7 @@ Project notes for future conversations (not part of the baseline above)
   Access::canSeeCompanySummary; others may be added later. It returns totals/averages only, never names.
   The sign-in page already matches the Supabase design (same CSS; only the error box was made solid red).
   Still open: what "the original design" for the first screen means (the tester's screenshot never arrived).
+- Look and feel (18 Dec 2026): restyled to match the SDI Command Centre (../Command Centre/Command Centre/public/css/app.css):
+  dark glass theme, SDI red primary buttons, logo in public/images/sdi-logo.svg. Tokens at the top of public/css/app.css
+  (--navy is now a light accent for text; --navy-bg is for filled header bars); theme layer at the end of that file.
+  Keep new screens on the tokens (var(--card), var(--ink), var(--muted), var(--border)), never hard-coded white or dark text.

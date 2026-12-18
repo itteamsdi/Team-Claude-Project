@@ -383,7 +383,7 @@ HR.buildInsights = async function(){
     return `<tr><td>${label}</td><td>😟 ${m.struggling||0}</td><td>🙂 ${m.good||0}</td><td>😁 ${m.great||0}</td><td class="hr-note">${tot} ${tot===1?"person":"people"}</td></tr>`; };
   const deptRows=(d.by_department||[]).map(x=>`<tr><td><b>${DB.esc(x.department)}</b></td><td>${x.people}</td><td>${stars(x.overall)}</td><td>${wb(x.wellbeing)}</td><td class="hr-note">${x.wellbeing_bands&&x.wellbeing_bands.low?`⚠ ${x.wellbeing_bands.low} low`:""}</td></tr>`).join("");
   let prev=null;
-  const qRows=(d.by_quarter||[]).map(x=>{ let chg="—"; if(x.overall!=null&&prev!=null){ const c=+(x.overall-prev).toFixed(1); chg=c>0?`<span style="color:#15803d;font-weight:700;">▲ ${c}</span>`:c<0?`<span style="color:#dc2626;font-weight:700;">▼ ${Math.abs(c)}</span>`:`<span class="hr-note" style="display:inline;">＝</span>`; } if(x.overall!=null) prev=x.overall;
+  const qRows=(d.by_quarter||[]).map(x=>{ let chg="—"; if(x.overall!=null&&prev!=null){ const c=+(x.overall-prev).toFixed(1); chg=c>0?`<span style="color:#6ff0ad;font-weight:700;">▲ ${c}</span>`:c<0?`<span style="color:#ff7a8a;font-weight:700;">▼ ${Math.abs(c)}</span>`:`<span class="hr-note" style="display:inline;">＝</span>`; } if(x.overall!=null) prev=x.overall;
     return `<tr><td><b>${DB.esc(x.quarter)}</b></td><td>${x.reviews}</td><td>${stars(x.overall)}</td><td>${chg}</td><td>${wb(x.wellbeing)}</td></tr>`; }).reverse().join("");
   const cov=d.team_size?Math.round(d.people_current/d.team_size*100):0;
   el.innerHTML=`<div class="sdi-doc">${head}
@@ -447,7 +447,7 @@ HR.buildHistory = async function(){
   const rows=list.map(d=>{
     const t=d.avg!=null?getTrendLight(d.avg):null;
     let chg="—";
-    if(d.avg!=null && prev!=null){ const x=+(d.avg-prev).toFixed(1); chg=x>0?`<span style="color:#15803d;font-weight:700;">▲ ${x}</span>`:x<0?`<span style="color:#dc2626;font-weight:700;">▼ ${Math.abs(x)}</span>`:`<span style="color:var(--muted);">＝</span>`; }
+    if(d.avg!=null && prev!=null){ const x=+(d.avg-prev).toFixed(1); chg=x>0?`<span style="color:#6ff0ad;font-weight:700;">▲ ${x}</span>`:x<0?`<span style="color:#ff7a8a;font-weight:700;">▼ ${Math.abs(x)}</span>`:`<span style="color:var(--muted);">＝</span>`; }
     if(d.avg!=null) prev=d.avg;
     const wb=d.wb!=null?getWellbeingBand(d.wb):null;
     const r=d.row;
@@ -843,7 +843,7 @@ HR.openExpense = async function(id){
   const isLM=HR.iAmLineMgrOf(emp);
   const fin=HR.amFinance();
   const fileLinks=i=>files.filter(f=>f.item_index===i).map(f=>`<a href="file.php?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">📎 ${DB.esc(f.name)}</a>`).join("<br>");
-  const items=(d.items||[]).map((it,i)=>`<tr><td>${DB.esc(it.date||"")}</td><td>${DB.esc(it.cat||"")}</td><td>${DB.esc(it.desc||"")}</td><td>${DB.esc(it.cc||"")}</td><td>${it.miles?DB.esc(String(it.miles)):"—"}</td><td style="text-align:right;">${HR.money(it.amount)}</td><td>${DB.esc(it.receipt||"—")}</td><td style="font-size:11.5px;">${fileLinks(i)||(it.receipt==="Yes"?`<span style="color:#b91c1c;">Not uploaded</span>`:"")}</td></tr>`).join("");
+  const items=(d.items||[]).map((it,i)=>`<tr><td>${DB.esc(it.date||"")}</td><td>${DB.esc(it.cat||"")}</td><td>${DB.esc(it.desc||"")}</td><td>${DB.esc(it.cc||"")}</td><td>${it.miles?DB.esc(String(it.miles)):"—"}</td><td style="text-align:right;">${HR.money(it.amount)}</td><td>${DB.esc(it.receipt||"—")}</td><td style="font-size:11.5px;">${fileLinks(i)||(it.receipt==="Yes"?`<span style="color:#ff7a8a;">Not uploaded</span>`:"")}</td></tr>`).join("");
   const legacy=(d.miles>0)?`<tr><td colspan="4">Mileage (older claim format)</td><td>${DB.esc(String(d.miles))}</td><td style="text-align:right;">${HR.money(d.mileageAmt)}</td><td colspan="2"></td></tr>`:"";
   const loose=files.filter(f=>f.item_index==null).map(f=>`<a href="file.php?id=${encodeURIComponent(f.id)}" target="_blank" rel="noopener">📎 ${DB.esc(f.name)}</a>`).join(" · ");
   let action="";

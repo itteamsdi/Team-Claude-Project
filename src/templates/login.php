@@ -13,6 +13,7 @@ use SdiHr\Http;
 </head>
 <body>
 <div id="auth-gate">
+  <div class="auth-brand"><img src="images/sdi-logo.svg" alt="SDI Service Desk Institute" width="122" height="34"><span>HR</span></div>
   <div class="auth-card">
     <h2>SDI HR</h2>
     <div class="auth-sub">Sign in to access your 1-2-1 reviews, job description, staff handbook, self-certification and expenses.</div>

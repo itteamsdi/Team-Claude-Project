@@ -14,6 +14,7 @@ use SdiHr\Http;
 </head>
 <body>
 <div id="auth-gate">
+  <div class="auth-brand"><img src="images/sdi-logo.svg" alt="SDI Service Desk Institute" width="122" height="34"><span>HR</span></div>
   <div class="auth-card">
     <h2><?= $forced ? 'Choose your password' : 'Change your password' ?></h2>
     <div class="auth-sub">
