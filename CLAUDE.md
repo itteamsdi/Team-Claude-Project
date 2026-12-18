@@ -88,8 +88,8 @@ Project notes for future conversations (not part of the baseline above)
   table at the top of the text) and numbers each H2 section. View first; admins/line managers press Edit (HR._jdEditing).
   Montserrat in the design is replaced by the app's self-hosted Poppins (CSP blocks Google Fonts).
 - Handbook (18 Dec 2026): src/content/handbook_default.html is now the SDI MASTER Employee Handbook 2026 (Update 1.2, effective
-  4 Dec 2026), converted to H2 "N Title" sections + H3 "N.N Title". A saved copy in the database still wins over it; the
-  same file is in testing/SDI_Employee_Handbook_2026_for_upload.html for Edit Handbook -> Load. The loader only shifts heading
+  4 Dec 2026), converted to H2 "N Title" sections + H3 "N.N Title". A saved copy in the database still wins over it; to replace
+  it, load the original SDI_MASTER_Employee_Handbook_2026.html via Edit Handbook -> Load (HR.convertSdiHandbook converts it). The loader only shifts heading
   levels when a file has more H1s than H2s (Word), and adds a space after <span class="num">.
 - Handbook look (18 Dec 2026, later): the Staff Handbook page copies the design of the SDI MASTER Employee Handbook 2026 web page
   (white document, sticky search bar, navy cover with public/images/handbook-cover-logo.png, Contents list, red section numbers,

@@ -291,6 +291,43 @@ HR.editHandbook = function(){
 };
 /* Read a Word "Web Page, Filtered" file in the browser and keep only plain structure.
    The server cleans it again on save (src/HtmlSanitizer.php). */
+/* Turn the SDI MASTER Employee Handbook web page into the app's handbook text (the page itself draws the cover,
+   contents, org chart and styling): H1 title, H2 "N Title" per policy, H3 "N.N Title", leadership as a list. */
+HR.convertSdiHandbook = function(doc){
+  const main=doc.querySelector("main.doc").cloneNode(true);
+  const txt=el=>el?el.textContent.replace(/\s+/g," ").trim():"";
+  const cover=main.querySelector("header.cover");
+  const title=[txt(cover&&cover.querySelector(".ct"))||"Employee Handbook", txt(cover&&cover.querySelector(".cy"))].filter(Boolean).join(" ");
+  main.querySelectorAll("header.cover,.bar,[role=search],script,style,footer,img,svg,input,button,label,p.toc").forEach(n=>n.remove());
+  main.querySelectorAll("h2").forEach(h=>{ if(/^contents$/i.test(txt(h))) h.remove(); });
+  // Leadership org chart -> "<b>Name</b>, Role" list (drawn as a chart again by the handbook page)
+  main.querySelectorAll("div.org").forEach(org=>{
+    const ul=doc.createElement("ul");
+    org.querySelectorAll(".node").forEach(nd=>{ const li=doc.createElement("li"); const b=doc.createElement("b"); b.textContent=txt(nd.querySelector("strong")); li.append(b, ", "+txt(nd.querySelector("span"))); ul.appendChild(li); });
+    org.replaceWith(ul);
+  });
+  // Headings
+  let first=true;
+  main.querySelectorAll("h1,h3").forEach(h=>{
+    const num=h.querySelector("span.num"), n=num?txt(num):"";
+    if(num) num.remove();
+    const t=txt(h);
+    let nh;
+    if(h.tagName==="H1"){ nh=doc.createElement(!n&&first?"h3":"h2"); first=false; nh.textContent=n?n+" "+t:t; }   // the first, unnumbered H1 is the "Welcome to …" heading
+    else { nh=doc.createElement("h3"); nh.textContent=n?n+" "+t:t; }
+    h.replaceWith(nh);
+  });
+  // Unwrap layout tags and keep only safe attributes
+  [...main.querySelectorAll("*")].reverse().forEach(el=>{
+    const tag=el.tagName.toLowerCase();
+    if(["div","span","section","header","nav","main","article"].includes(tag)){ el.replaceWith(...el.childNodes); return; }
+    if(tag==="a"){ const href=el.getAttribute("href")||""; if(!/^(https?:|mailto:)/i.test(href)){ el.replaceWith(...el.childNodes); return; } }
+    [...el.attributes].forEach(a=>{ const keep=(tag==="a"&&a.name==="href")||((tag==="td"||tag==="th")&&(a.name==="colspan"||a.name==="rowspan")); if(!keep) el.removeAttribute(a.name); });
+  });
+  main.querySelectorAll("p").forEach(p=>{ if(!txt(p)) p.remove(); });
+  const html=`<h1>${DB.esc(title)}</h1>`+main.innerHTML.replace(/\n\s*\n/g,"\n").trim();
+  return { html, sections:main.querySelectorAll("h2").length, subs:main.querySelectorAll("h3").length, tables:main.querySelectorAll("table").length };
+};
 HR.loadHandbookFile = async function(input){
   const f=input.files&&input.files[0]; input.value=""; if(!f) return;
   const msg=document.getElementById("hb-load-msg");
@@ -305,6 +342,13 @@ HR.loadHandbookFile = async function(input){
   }catch(e){ HR.error("Couldn't read that file: "+e.message); return; }
   const doc=new DOMParser().parseFromString(html,"text/html");
   const body=doc.body; if(!body){ HR.error("That file doesn't look like a web page."); return; }
+  // The SDI MASTER Employee Handbook web page (cover, numbered H1 policies, org chart) has its own conversion.
+  if(doc.querySelector("main.doc") && doc.querySelector("main.doc h1 > span.num")){
+    const out=HR.convertSdiHandbook(doc);
+    document.getElementById("handbook-edit").innerHTML=out.html;
+    if(msg) msg.innerHTML=`<div class="hr-pending">📄 Loaded <b>${DB.esc(f.name)}</b> (SDI handbook web page): ${out.sections} sections, ${out.subs} sub-sections, ${out.tables} tables. Check it below, then press <b>Save &amp; publish to all</b>.</div>`;
+    return;
+  }
   body.querySelectorAll("script,style,link,meta,img,svg,object,iframe,form,input,button,label,footer,[role=search],p.toc").forEach(n=>n.remove());
   body.querySelectorAll("span.num").forEach(s=>s.append(" "));   // SDI web-page handbooks: "1Introduction" -> "1 Introduction"
   // Remove comments, Word's own tags (o:p etc.) and wrapper tags, keeping their text.
