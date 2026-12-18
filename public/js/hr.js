@@ -84,18 +84,64 @@ HR.buildHandbook = async function(){
   if(hb&&hb.content) content=hb.content; else if(hbErr) content='<p>Couldn\'t load the handbook: '+DB.esc(hbErr.message)+'</p>';
   HR._handbook=content;
   const admin=!!DB.isAdmin;
-  el.innerHTML=HR.hero("Service Desk Institute® · Confidential","Staff Handbook","Your guide to how we work, what we ask of you, and what you can always expect from us in return. We exist to <strong>Surprise, Delight and Inspire</strong>.","","",{
-      actions: admin?`<button class="hr-btn" onclick="HR.editHandbook()">✎ Edit Handbook</button>`:"",
-      meta: [["Owner","Paul M Rodrigues (Chair & CEO)"],["Version","Update 1.2 · effective 4 Dec 2026"],["Review Cycle","Annual: next review 2027"],["Classification","Internal"]]})
-    +`<div class="hb-layout"><nav class="hb-toc" id="hb-toc" aria-label="Contents"></nav>`
-    +`<div class="hb-main"><div class="hb-tools">`
-    +`<div class="hb-search"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M21 21l-4.3-4.3"></path></svg>`
-    +`<input id="hb-q" type="search" aria-label="Search the handbook" placeholder="Search the handbook, for example holiday, sickness, expenses" autocomplete="off" oninput="HR.hbSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();HR.hbStep(event.shiftKey?-1:1);}"><span id="hb-count" class="hb-count"></span><button type="button" class="hb-step" title="Previous match" onclick="HR.hbStep(-1)">↑</button><button type="button" class="hb-step" title="Next match" onclick="HR.hbStep(1)">↓</button></div>`
-    +`<button type="button" class="hr-btn ghost" onclick="HR.foldHb(false)">Expand All</button><button type="button" class="hr-btn ghost" onclick="HR.foldHb(true)">Collapse All</button></div>`
-    +`<div class="sdi-doc"><div class="sdi-body hb-cards" id="handbook-body">${content}</div></div></div></div>`;
-  HR.makeCollapsible();
-  HR.buildHandbookToc();
-  const tbh=document.getElementById("topbar"); if(tbh) document.documentElement.style.setProperty("--hb-search-top",tbh.offsetHeight+"px");   // search row sticks just under the menu bar
+  // Laid out like the "SDI MASTER Employee Handbook 2026" web page: search bar, navy cover, contents, numbered sections.
+  const h1=(content.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)||[])[1]||"Employee Handbook";
+  const h1Text=h1.replace(/<[^>]+>/g,"").trim(), yr=(h1Text.match(/\b(20\d\d)\b/)||[])[1]||"";
+  const title=h1Text.replace(/\s*\b20\d\d\b\s*/,"").trim()||"Employee Handbook";
+  el.innerHTML=`<div class="hbx"><div class="hbx-doc">`
+    +`<div class="hbx-bar" role="search"><input id="hb-q" type="search" aria-label="Search the handbook" placeholder="Search the handbook" autocomplete="off" oninput="HR.hbSearch(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();HR.hbStep(event.shiftKey?-1:1);}">`
+    +`<span id="hb-count" class="hbx-cnt" aria-live="polite"></span><button type="button" class="hbx-step" aria-label="Previous match" onclick="HR.hbStep(-1)">↑</button><button type="button" class="hbx-step" aria-label="Next match" onclick="HR.hbStep(1)">↓</button>`
+    +`<button type="button" class="hbx-ea hbx-expand" onclick="HR.foldHb(false)">Expand all</button><button type="button" class="hbx-ea" onclick="HR.foldHb(true)">Collapse all</button>`
+    +(admin?`<button type="button" class="hbx-edit" onclick="HR.editHandbook()">✎ Edit Handbook</button>`:"")+`</div>`
+    +`<header class="hbx-cover" role="img" aria-label="${DB.esc("SDI® Service Desk Institute "+title+(yr?" "+yr:""))}"><img src="images/handbook-cover-logo.png" alt="SDI® Service Desk Institute" width="260" height="68">`
+    +`<p class="ct">${DB.esc(title)}</p>${yr?`<p class="cy">${yr}</p>`:""}<p class="tag">Human at heart, Digital by design</p></header>`
+    +`<div class="sdi-body hbx-body" id="handbook-body">${content}</div></div>`
+    +`<footer class="hbx-legal"><div><p><strong>Service Desk Institute (SDI®) — ${DB.esc(title)}${yr?" "+yr:""}</strong></p><p>Service Desk Institute (SDI) is a trading name of Customers International Limited, registered in England &amp; Wales, company no. 02535318. Registered office: Globe House, Eclipse Park, Sittingbourne Road, Maidstone, Kent, ME14 3EN. Trading address: Aston House, 50 Wheatlands, Southwell, Portland, Dorset, DT5 2EB.</p><p>SDI® is a registered trademark of Customers International Limited.</p></div></footer></div>`;
+  const body=document.getElementById("handbook-body");
+  HR.makeCollapsible(body);
+  HR.hbDocLayout(body);
+  const tbh=document.getElementById("topbar"); if(tbh) document.documentElement.style.setProperty("--hb-search-top",tbh.offsetHeight+"px");   // search bar sticks just under the menu bar
+};
+/* Shape the handbook text like the design file: centred opening lines, a Contents list, red section numbers,
+   the leadership team as an org chart, styled tables. Works on any handbook saved in the app (H2 = section). */
+HR.hbDocLayout = function(body){
+  const pre=body.querySelector(":scope > .hb-pre");
+  if(pre){
+    pre.querySelector("h1")?.remove();   // shown on the cover
+    for(const n of [...pre.children]){ if(/^H\d$/.test(n.tagName)) break; if(n.tagName==="P") n.classList.add("hbx-c"); }
+  }
+  const secs=[...body.querySelectorAll(":scope > .hb-sec")];
+  const rows=[];
+  secs.forEach((s,i)=>{
+    const h=s.querySelector("h2"); h.id="hb-sec-"+i;
+    const num=h.dataset.num&&h.dataset.num!=="•"?h.dataset.num:"";
+    const b=s.querySelector(".hb-badge"); if(b){ b.className="num"; b.textContent=num; }
+    if(!num) s.classList.add("hbx-plain");
+    else rows.push(`<p class="toc"><a href="#" data-target="${h.id}" onclick="event.preventDefault();HR.gotoHb(this.dataset.target)"><span class="num">${DB.esc(num)}</span>${DB.esc(h.dataset.title||h.textContent)}</a></p>`);
+    if(/^key facts$/i.test((h.dataset.title||h.textContent).trim())){ s.classList.add("collapsed"); s.querySelectorAll("table").forEach(t=>t.classList.add("kf")); }
+  });
+  if(rows.length){
+    const toc=document.createElement("div"); toc.className="hbx-toc"; toc.innerHTML=`<h3 class="hbx-toc-h">Contents</h3>`+rows.join("");
+    if(pre) pre.after(toc); else body.prepend(toc);
+  }
+  // "2.1 Sickness" -> red number + title
+  body.querySelectorAll("h3,h4").forEach(h=>{
+    const m=(h.textContent||"").match(/^(\d+(?:\.\d+)+)\s+(.+)$/);
+    if(m && h.children.length===0){ h.innerHTML=`<span class="num">${DB.esc(m[1])}</span>${DB.esc(m[2])}`; h.classList.add("hbx-nh"); }
+  });
+  // Leadership list ("<b>Name</b>, Role" items after "Our Leadership Team") -> org chart boxes
+  body.querySelectorAll("p").forEach(p=>{
+    if(!/^our leadership team$/i.test(p.textContent.trim())) return;
+    const ul=p.nextElementSibling; if(!ul||ul.tagName!=="UL") return;
+    const people=[...ul.children].map(li=>{ const nm=li.querySelector("b,strong"); return nm?[nm.textContent.trim(),li.textContent.replace(nm.textContent,"").replace(/^\s*[,–-]\s*/,"").trim()]:null; });
+    if(people.length<2||people.some(x=>!x)) return;
+    const node=(x,lead)=>`<div class="node${lead?" lead":""}"><strong>${DB.esc(x[0])}</strong><span>${DB.esc(x[1])}</span></div>`;
+    const org=document.createElement("div"); org.className="hbx-org"; org.setAttribute("role","img");
+    org.setAttribute("aria-label","Organisation chart: "+people.map(x=>x[0]+", "+x[1]).join("; "));
+    org.innerHTML=`<div class="org-top">${node(people[0],true)}</div><div class="org-row" style="--n:${people.length-1}">${people.slice(1).map(x=>node(x)).join("")}</div>`;
+    ul.replaceWith(org);
+  });
+  body.querySelectorAll("table").forEach(t=>{ if(t.parentElement.classList.contains("hbx-tw")) return; const w=document.createElement("div"); w.className="hbx-tw"; t.replaceWith(w); w.appendChild(t); });
 };
 /* Handbook search: highlights every match in the page (nothing is saved) and steps through them. */
 HR._hbHits=[]; HR._hbIdx=-1; HR._hbTimer=null;
